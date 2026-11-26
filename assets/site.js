@@ -9,7 +9,7 @@
   addEventListener('resize', function () { if (innerWidth !== lastW) { lastW = innerWidth; setVh(); } });
 })();
 
-// шапка: прозрачная только в самом верху, чуть прокрутили — светлая, иначе белый заголовок сливается с текстом шапки
+// шапка: прозрачная только в самом верху, чуть прокрутили, и она светлая, иначе белый заголовок сливается с текстом шапки
 (function () {
   var h = document.querySelector('.hdr');
   if (!h || !document.querySelector('.hero')) return;
