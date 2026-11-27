@@ -39,7 +39,7 @@ i,em{font-style:normal}
 
 /* подписи слоёв: точка стоит на якоре модели, текст рядом */
 .wow-labels{position:absolute;inset:0;pointer-events:none}
-.lbl{position:absolute;left:0;top:0;display:flex;align-items:center;gap:8px;height:28px;padding:0 10px 0 8px;margin:-14px 0 0 -11px;border-radius:14px;background:rgba(255,255,255,.92);font-size:14px;line-height:28px;font-weight:500;white-space:nowrap;opacity:0;transition:opacity .3s ease;will-change:transform}
+.lbl{position:absolute;left:0;top:0;display:flex;align-items:center;gap:8px;height:28px;padding:0 12px;margin:-14px 0 0 -15px;border-radius:14px;background:rgba(255,255,255,.92);font-size:14px;line-height:28px;font-weight:500;white-space:nowrap;opacity:0;transition:opacity .3s ease;will-change:transform}
 .lbl::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--blue);flex:none}
 .lbl.on{opacity:1}
 
