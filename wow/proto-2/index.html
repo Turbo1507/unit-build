@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:,">
+<title>UNIT.BUILD — steel frame view prototype</title>
+<script>
+/* --vh в px: считается один раз и только при смене ширины, чтобы панели браузера не дёргали высоты */
+(function(){var d=document.documentElement,w=-1;function s(){if(innerWidth===w)return;w=innerWidth;d.style.setProperty('--vh',innerHeight/100+'px')}s();addEventListener('resize',s);addEventListener('orientationchange',function(){w=-1;setTimeout(s,250)})})();
+</script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<section class="sec">
+  <div class="container">
+    <p class="eyebrow">Production</p>
+    <h2 class="h2">Steel-frame production in Bali</h2>
+    <p class="lead">UNIT.FRAMES makes steel-frame components for UNIT. projects at its Bali facility. Factory and site teams coordinate fabrication and assembly.</p>
+  </div>
+  <div class="container">
+    <div class="xr" id="xr">
+      <canvas class="xr-cv" id="xr-house" role="img" aria-label="Two-storey villa, finished exterior"></canvas>
+      <canvas class="xr-cv xr-top" id="xr-frame" aria-hidden="true"></canvas>
+      <div class="xr-ring" id="xr-ring" aria-hidden="true"><span class="lbl">Steel frame</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="sec sec-grey">
+  <div class="container">
+    <p class="eyebrow">Projects</p>
+    <h2 class="h2">See our residential projects</h2>
+  </div>
+</section>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
