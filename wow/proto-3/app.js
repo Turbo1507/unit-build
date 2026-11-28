@@ -1,99 +1,106 @@
-// Сцена из готовых кадров: прокрутка выбирает кадр, соседние кадры плавно смешиваются
+// Сцена из готовых кадров: прокрутка выбирает кадр, соседние кадры смешиваются.
+// Сжатые кадры качаются все, а распакованными держим только окно вокруг текущего, иначе браузер распаковывает картинку на каждом показе
 const root = document.getElementById('wow');
 const pin = root.querySelector('.wow-pin');
 const canvas = document.getElementById('wow-canvas');
-const ctx = canvas.getContext('2d');
+const ctx = canvas.getContext('2d', { alpha: false });
 const stageEls = [...document.querySelectorAll('#wow-stages li')];
-const labelEls = [...document.querySelectorAll('#wow-labels .lbl')];
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const STAGE_START = [0, 0.12, 0.47, 0.8];
+const AHEAD = 10, KEEP = 16;
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 
-let data, set, frames = [], vw = 1, vh = 1, dpr = 1, cur = 0, goal = 0, raf = 0, shown = -1, kind = '';
+let data, set, kind = '', blobs = [], bmp = [], pending = new Set();
+let vw = 1, vh = 1, cur = 0, goal = 0, raf = 0, shown = -1, centre = 0;
 
 fetch('frames/frames.json').then((r) => r.json()).then((d) => { data = d; resize(); });
 
-function pickSet() {
-  // узкий экран берёт вертикальную серию, широкий горизонтальную
-  return vw / vh < 0.9 && data.mob ? 'mob' : 'desk';
-}
+const pickSet = () => (vw / vh < 0.9 && data.mob ? 'mob' : 'desk');
 
 function load(k) {
+  bmp.forEach((b) => b && b.close && b.close());
   kind = k; set = data[k];
-  frames = new Array(set.n).fill(null);
-  const order = [];
-  const seen = new Set();
+  blobs = new Array(set.n).fill(null); bmp = new Array(set.n).fill(null); pending = new Set();
+  const order = [], seen = new Set();
   for (const step of [16, 8, 4, 2, 1]) for (let i = 0; i < set.n; i += step) if (!seen.has(i)) { seen.add(i); order.push(i); }
   if (!seen.has(set.n - 1)) order.unshift(set.n - 1);
+  if (set.have) { const h = new Set(set.have); for (let i = order.length - 1; i >= 0; i--) if (!h.has(order[i])) order.splice(i, 1); for (const i of set.have) if (!seen.has(i)) order.push(i); }
   if (reduce) order.splice(0, order.length, set.n - 1);
   let at = 0, live = 0;
   const next = () => {
     while (live < 6 && at < order.length) {
       const i = order[at++]; live++;
-      const im = new Image();
-      im.decoding = 'async';
-      im.src = `frames/${k}/f${String(i).padStart(3, '0')}.webp`;
-      im.decode().then(() => { if (kind === k) { frames[i] = im; shown = -1; request(); } }).catch(() => {}).finally(() => { live--; next(); });
+      fetch(`frames/${k}/f${String(i).padStart(3, '0')}.webp`).then((r) => r.blob())
+        .then((b) => { if (kind === k) { blobs[i] = b; pump(); } })
+        .catch(() => {}).finally(() => { live--; next(); });
     }
   };
   next();
 }
 
+// распаковка по близости к текущему кадру, лишнее освобождаем
+function pump() {
+  if (!set) return;
+  for (let i = 0; i < set.n; i++) if (bmp[i] && Math.abs(i - centre) > KEEP) { bmp[i].close(); bmp[i] = null; }
+  const want = [];
+  for (let d = 0; d <= AHEAD; d++) for (const i of d ? [centre + d, centre - d] : [centre]) if (i >= 0 && i < set.n && blobs[i] && !bmp[i] && !pending.has(i)) want.push(i);
+  // плюс редкие опорные кадры по всей длине, чтобы при быстрой прокрутке было что показать
+  for (let i = 0; i < set.n; i += 8) if (blobs[i] && !bmp[i] && !pending.has(i)) want.push(i);
+  for (const i of want.slice(0, 4)) {
+    pending.add(i);
+    const k = kind;
+    createImageBitmap(blobs[i]).then((b) => {
+      pending.delete(i);
+      if (kind !== k) { b.close(); return; }
+      bmp[i] = b; shown = -1; request(); pump();
+    }).catch(() => pending.delete(i));
+  }
+}
+
 function nearest(i, dir) {
-  for (let d = 0; d < frames.length; d++) {
+  for (let d = 0; d < set.n; d++) {
     const a = i - d * dir;
-    if (a >= 0 && a < frames.length && frames[a]) return a;
+    if (a >= 0 && a < set.n && bmp[a]) return a;
   }
   return -1;
 }
 
-// кадр вписывается как cover, фокус держит дом в кадре на любой пропорции
-function cover(iw, ih) {
-  const s = Math.max(vw / iw, vh / ih);
-  const w = iw * s, h = ih * s;
-  const fx = set.focus[0], fy = set.focus[1];
-  const x = Math.min(0, Math.max(vw - w, vw / 2 - fx * w));
-  const y = Math.min(0, Math.max(vh - h, vh / 2 - fy * h));
+// cover в координатах холста, фокус держит дом в кадре на любой пропорции
+function cover(cw, ch) {
+  const s = Math.max(cw / set.w, ch / set.h);
+  const w = set.w * s, h = set.h * s;
+  const x = Math.min(0, Math.max(cw - w, cw / 2 - set.focus[0] * w));
+  const y = Math.min(0, Math.max(ch - h, ch / 2 - set.focus[1] * h));
   return { x, y, w, h };
 }
 
 function resize() {
   if (!data) return;
   vw = pin.clientWidth; vh = pin.clientHeight;
-  dpr = Math.min(devicePixelRatio || 1, 2);
-  canvas.width = Math.round(vw * dpr); canvas.height = Math.round(vh * dpr);
   const k = pickSet();
   if (k !== kind) load(k);
+  // холст не больше самого кадра: крупнее только тратит заливку
+  const s = Math.min(Math.max(set.w / vw, set.h / vh), Math.min(devicePixelRatio || 1, 2));
+  canvas.width = Math.round(vw * s); canvas.height = Math.round(vh * s);
+  ctx.imageSmoothingQuality = 'high';
   shown = -1; goal = readScroll(); cur = goal; request();
 }
 
 function draw(p) {
   const f = p * (set.n - 1);
-  const i0 = Math.floor(f), t = f - i0;
+  const i0 = Math.floor(f);
+  const c = Math.round(f);
+  if (c !== centre) { centre = c; pump(); }
   const a = nearest(i0, 1), b = nearest(Math.min(i0 + 1, set.n - 1), -1);
   if (a < 0 && b < 0) return false;
-  const base = a >= 0 ? a : b;
-  const r = cover(set.w, set.h);
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const r = cover(canvas.width, canvas.height);
   ctx.globalAlpha = 1;
-  ctx.drawImage(frames[base], r.x, r.y, r.w, r.h);
+  ctx.drawImage(bmp[a >= 0 ? a : b], r.x, r.y, r.w, r.h);
   if (a >= 0 && b >= 0 && b !== a) {
-    const span = b - a, mixT = clamp01((f - a) / span);
-    if (mixT > 0.01) { ctx.globalAlpha = mixT; ctx.drawImage(frames[b], r.x, r.y, r.w, r.h); ctx.globalAlpha = 1; }
+    const t = clamp01((f - a) / (b - a));
+    if (t > 0.02) { ctx.globalAlpha = t; ctx.drawImage(bmp[b], r.x, r.y, r.w, r.h); ctx.globalAlpha = 1; }
   }
-  // подписи слоёв по тем же координатам кадра
-  for (const el of labelEls) {
-    const L = set.labels[el.dataset.k];
-    const on = p >= data.at[el.dataset.k];
-    if (on) {
-      const j = Math.min(set.n - 1, Math.round(f));
-      const x = r.x + L[j][0] * r.w, y = r.y + L[j][1] * r.h;
-      const inside = x > 16 && x < vw - 16 && y > 16 && y < vh - 16;
-      el.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`;
-      el.classList.toggle('on', inside);
-    } else el.classList.remove('on');
-  }
-  return true;
+  return a === Math.floor(f) || b === a;
 }
 
 let stageNow = -1;
@@ -114,9 +121,9 @@ function readScroll() {
 function request() { if (!raf) raf = requestAnimationFrame(frame); }
 function frame() {
   raf = 0;
-  cur += (goal - cur) * 0.2;
-  if (Math.abs(goal - cur) < 0.0004) cur = goal;
-  if (cur !== shown) { if (draw(cur)) shown = cur; stages(cur); }
+  cur += (goal - cur) * 0.35;
+  if (Math.abs(goal - cur) < 0.0003) cur = goal;
+  if (cur !== shown) { draw(cur); shown = cur; stages(cur); }
   if (cur !== goal) request();
 }
 
@@ -128,4 +135,13 @@ addEventListener('resize', () => {
   lastW = innerWidth; resize();
 });
 
-window.__wow = { progress: () => cur, loaded: () => frames.filter(Boolean).length, total: () => frames.length, kind: () => kind };
+window.__wow = {
+  progress: () => cur, kind: () => kind, total: () => (set ? (set.have ? set.have.length : set.n) : 0),
+  loaded: () => blobs.filter(Boolean).length,
+  decoded: () => bmp.filter(Boolean).length,
+  bench: async (n = 120) => {
+    const t0 = performance.now();
+    for (let i = 0; i < n; i++) { draw(i / (n - 1)); await new Promise((r) => requestAnimationFrame(r)); }
+    return (performance.now() - t0) / n;
+  },
+};

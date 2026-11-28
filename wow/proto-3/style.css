@@ -35,11 +35,6 @@ i,em{font-style:normal}
 .stages li.done{color:rgba(255,255,255,.75)}
 .stages li.on{color:#fff}
 
-/* подписи слоёв: точка стоит на якоре модели, текст рядом */
-.wow-labels{position:absolute;inset:0;pointer-events:none}
-.lbl{position:absolute;left:0;top:0;display:flex;align-items:center;gap:8px;height:28px;padding:0 12px;margin:-14px 0 0 -15px;border-radius:14px;background:rgba(255,255,255,.92);font-size:14px;line-height:28px;font-weight:500;white-space:nowrap;opacity:0;transition:opacity .3s ease;will-change:transform}
-.lbl::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--blue);flex:none}
-.lbl.on{opacity:1}
 
 @media (max-width:1023px){
   .sec{padding:72px 0}
@@ -55,12 +50,11 @@ i,em{font-style:normal}
   .stages{gap:4px}
   .stages li{font-size:18px;line-height:24px;gap:12px}
   .stages .n{font-size:12px;line-height:24px;width:16px}
-  .lbl{font-size:12px;height:24px;line-height:24px;margin:-12px 0 0 -11px;border-radius:12px}
 }
 
 /* без анимации: один экран, готовый дом с разрезом */
 @media (prefers-reduced-motion:reduce){
   .wow{height:auto}
   .wow-pin{position:relative}
-  .stages li,.lbl{transition:none}
+  .stages li{transition:none}
 }
