@@ -32,9 +32,9 @@ i,em{font-style:normal}
 /* выноски как на чертеже: точка на детали, тонкая линия вверх, подпись без подложки */
 .wow-labels{position:absolute;inset:0;pointer-events:none}
 .lbl{position:absolute;left:0;top:0;width:0;height:0;opacity:0;transition:opacity .3s ease;will-change:transform}
-.lbl::before{content:"";position:absolute;left:-4px;top:-4px;width:8px;height:8px;border-radius:50%;background:#fff}
-.lbl::after{content:"";position:absolute;left:-.5px;bottom:0;width:1px;height:48px;background:rgba(255,255,255,.85)}
-.lbl-t{position:absolute;left:8px;bottom:40px;font-size:14px;line-height:16px;font-weight:500;color:#fff;white-space:nowrap;text-shadow:0 1px 6px rgba(0,0,0,.45)}
+.lbl::before{content:"";position:absolute;left:-6px;top:-6px;width:12px;height:12px;border-radius:50%;background:var(--blue);box-shadow:0 0 0 3px #fff,0 1px 8px rgba(0,0,0,.4)}
+.lbl::after{content:"";position:absolute;left:-1px;bottom:9px;width:2px;height:56px;background:#fff;box-shadow:0 0 6px rgba(0,0,0,.35)}
+.lbl-t{position:absolute;left:12px;bottom:52px;font-size:18px;line-height:20px;font-weight:500;color:#fff;white-space:nowrap;text-shadow:0 1px 8px rgba(0,0,0,.55)}
 .lbl.on{opacity:1}
 
 .stages{display:grid;gap:12px}
@@ -58,6 +58,8 @@ i,em{font-style:normal}
   .stages{gap:4px}
   .stages li{font-size:18px;line-height:24px;gap:12px}
   .stages .n{font-size:12px;line-height:24px;width:16px}
+  .lbl-t{font-size:14px;line-height:16px;bottom:48px;left:10px}
+  .lbl::after{height:48px}
 }
 
 /* без анимации: один экран, готовый дом с разрезом */

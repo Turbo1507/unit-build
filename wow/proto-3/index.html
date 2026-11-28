@@ -10,7 +10,7 @@
 /* --vh в px: считается один раз и только при смене ширины, чтобы панели браузера не дёргали высоты */
 (function(){var d=document.documentElement,w=-1;function s(){if(innerWidth===w)return;w=innerWidth;d.style.setProperty('--vh',innerHeight/100+'px')}s();addEventListener('resize',s);addEventListener('orientationchange',function(){w=-1;setTimeout(s,250)})})();
 </script>
-<link rel="stylesheet" href="style.css?v=5">
+<link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
 
