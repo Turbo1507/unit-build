@@ -15,7 +15,7 @@ const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 let data, set, kind = '', blobs = [], bmp = [], pending = new Set();
 let vw = 1, vh = 1, cur = 0, goal = 0, raf = 0, shown = -1, centre = 0;
 
-fetch('frames/frames.json?v=4').then((r) => r.json()).then((d) => { data = d; resize(); });
+fetch('frames/frames.json?v=5').then((r) => r.json()).then((d) => { data = d; resize(); });
 
 const pickSet = () => (vw / vh < 0.9 && data.mob ? 'mob' : 'desk');
 

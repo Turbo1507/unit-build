@@ -10,13 +10,12 @@
 /* --vh в px: считается один раз и только при смене ширины, чтобы панели браузера не дёргали высоты */
 (function(){var d=document.documentElement,w=-1;function s(){if(innerWidth===w)return;w=innerWidth;d.style.setProperty('--vh',innerHeight/100+'px')}s();addEventListener('resize',s);addEventListener('orientationchange',function(){w=-1;setTimeout(s,250)})})();
 </script>
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
 
 <section class="sec">
   <div class="container">
-    <p class="eyebrow">Overview</p>
     <h2 class="h2">Keep the key stages connected</h2>
     <p class="lead">A build in Bali involves design, engineering, materials, logistics and local requirements. UNIT.BUILD coordinates the main stages, from planning through construction and finishing.</p>
   </div>
@@ -34,7 +33,6 @@
     </div>
     <div class="wow-ui container">
       <div class="wow-head">
-        <p class="eyebrow">Process</p>
         <h2 class="h2">How the project moves forward</h2>
       </div>
       <ol class="stages" id="wow-stages">
@@ -49,12 +47,11 @@
 
 <section class="sec">
   <div class="container">
-    <p class="eyebrow">Production</p>
     <h2 class="h2">Steel-frame production in Bali</h2>
     <p class="lead">UNIT.FRAMES makes steel-frame components for UNIT. projects at its Bali facility. Factory and site teams coordinate fabrication and assembly.</p>
   </div>
 </section>
 
-<script src="app.js?v=4" defer></script>
+<script src="app.js?v=5" defer></script>
 </body>
 </html>

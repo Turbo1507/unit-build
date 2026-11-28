@@ -16,7 +16,7 @@ i,em{font-style:normal}
 .container{width:min(1600px,100% - 2*var(--gutter));margin-inline:auto}
 .sec{padding:96px 0;background:var(--white)}
 .eyebrow{font-size:16px;line-height:20px;color:var(--ink-2)}
-.h2{font-size:48px;line-height:52px;font-weight:500;letter-spacing:-.01em;margin-top:16px;max-width:14em;text-wrap:balance}
+.h2{font-size:48px;line-height:52px;font-weight:500;letter-spacing:-.01em;max-width:14em;text-wrap:balance}
 .lead{font-size:20px;line-height:28px;color:var(--ink-2);margin-top:24px;max-width:34em}
 
 /* сцена: внешний блок задаёт длину прокрутки, внутренний прилипает на один экран */
@@ -50,7 +50,7 @@ i,em{font-style:normal}
 @media (max-width:599px){
   .sec{padding:56px 0}
   .eyebrow{font-size:14px;line-height:20px}
-  .h2{font-size:28px;line-height:32px;margin-top:12px}
+  .h2{font-size:28px;line-height:32px}
   .lead{font-size:16px;line-height:24px;margin-top:16px}
   .wow-ui{padding:32px 0 32px}
   .stages{gap:4px}
