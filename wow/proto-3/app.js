@@ -5,15 +5,17 @@ const pin = root.querySelector('.wow-pin');
 const canvas = document.getElementById('wow-canvas');
 const ctx = canvas.getContext('2d', { alpha: false });
 const stageEls = [...document.querySelectorAll('#wow-stages li')];
+const labelEls = [...document.querySelectorAll('#wow-labels .lbl')];
+const LABEL_OFF = 0.92;
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const STAGE_START = [0, 0.12, 0.47, 0.8];
-const AHEAD = 10, KEEP = 16;
+const AHEAD = 24, KEEP = 32;
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 
 let data, set, kind = '', blobs = [], bmp = [], pending = new Set();
 let vw = 1, vh = 1, cur = 0, goal = 0, raf = 0, shown = -1, centre = 0;
 
-fetch('frames/frames.json').then((r) => r.json()).then((d) => { data = d; resize(); });
+fetch('frames/frames.json?v=4').then((r) => r.json()).then((d) => { data = d; resize(); });
 
 const pickSet = () => (vw / vh < 0.9 && data.mob ? 'mob' : 'desk');
 
@@ -30,7 +32,7 @@ function load(k) {
   const next = () => {
     while (live < 6 && at < order.length) {
       const i = order[at++]; live++;
-      fetch(`frames/${k}/f${String(i).padStart(3, '0')}.webp`).then((r) => r.blob())
+      fetch(`frames/${k}/f${String(i).padStart(3, '0')}.webp?v=${data.v || 1}`).then((r) => r.blob())
         .then((b) => { if (kind === k) { blobs[i] = b; pump(); } })
         .catch(() => {}).finally(() => { live--; next(); });
     }
@@ -46,7 +48,7 @@ function pump() {
   for (let d = 0; d <= AHEAD; d++) for (const i of d ? [centre + d, centre - d] : [centre]) if (i >= 0 && i < set.n && blobs[i] && !bmp[i] && !pending.has(i)) want.push(i);
   // плюс редкие опорные кадры по всей длине, чтобы при быстрой прокрутке было что показать
   for (let i = 0; i < set.n; i += 8) if (blobs[i] && !bmp[i] && !pending.has(i)) want.push(i);
-  for (const i of want.slice(0, 4)) {
+  for (const i of want.slice(0, 6 - pending.size)) {
     pending.add(i);
     const k = kind;
     createImageBitmap(blobs[i]).then((b) => {
@@ -100,7 +102,18 @@ function draw(p) {
     const t = clamp01((f - a) / (b - a));
     if (t > 0.02) { ctx.globalAlpha = t; ctx.drawImage(bmp[b], r.x, r.y, r.w, r.h); ctx.globalAlpha = 1; }
   }
-  return a === Math.floor(f) || b === a;
+  // подписи по тем же координатам кадра, пока разрез открыт
+  const j = Math.min(set.n - 1, Math.round(f));
+  for (const el of labelEls) {
+    const L = set.labels && set.labels[el.dataset.k];
+    const on = !!L && p >= data.at[el.dataset.k] && p < LABEL_OFF;
+    if (on) {
+      const x = (r.x + L[j][0] * r.w) / canvas.width * vw, y = (r.y + L[j][1] * r.h) / canvas.height * vh;
+      el.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`;
+      el.classList.toggle('on', x > 16 && x < vw - 140 && y > 72 && y < vh - 16);
+    } else el.classList.remove('on');
+  }
+  return true;
 }
 
 let stageNow = -1;

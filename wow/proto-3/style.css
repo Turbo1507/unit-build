@@ -29,6 +29,14 @@ i,em{font-style:normal}
 .wow-ui{position:absolute;inset:0;margin-inline:auto;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;padding:72px 0 64px;pointer-events:none}
 .wow-head .h2{max-width:9em}
 
+/* выноски как на чертеже: точка на детали, тонкая линия вверх, подпись без подложки */
+.wow-labels{position:absolute;inset:0;pointer-events:none}
+.lbl{position:absolute;left:0;top:0;width:0;height:0;opacity:0;transition:opacity .3s ease;will-change:transform}
+.lbl::before{content:"";position:absolute;left:-4px;top:-4px;width:8px;height:8px;border-radius:50%;background:#fff}
+.lbl::after{content:"";position:absolute;left:-.5px;bottom:0;width:1px;height:48px;background:rgba(255,255,255,.85)}
+.lbl-t{position:absolute;left:8px;bottom:40px;font-size:14px;line-height:16px;font-weight:500;color:#fff;white-space:nowrap;text-shadow:0 1px 6px rgba(0,0,0,.45)}
+.lbl.on{opacity:1}
+
 .stages{display:grid;gap:12px}
 .stages li{display:flex;align-items:baseline;gap:16px;font-size:24px;line-height:28px;font-weight:500;color:rgba(255,255,255,.5);transition:color .3s ease}
 .stages .n{font-size:14px;line-height:28px;font-weight:400;width:20px;font-variant-numeric:tabular-nums}
@@ -56,5 +64,5 @@ i,em{font-style:normal}
 @media (prefers-reduced-motion:reduce){
   .wow{height:auto}
   .wow-pin{position:relative}
-  .stages li{transition:none}
+  .stages li,.lbl{transition:none}
 }

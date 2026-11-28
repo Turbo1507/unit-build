@@ -10,7 +10,7 @@
 /* --vh в px: считается один раз и только при смене ширины, чтобы панели браузера не дёргали высоты */
 (function(){var d=document.documentElement,w=-1;function s(){if(innerWidth===w)return;w=innerWidth;d.style.setProperty('--vh',innerHeight/100+'px')}s();addEventListener('resize',s);addEventListener('orientationchange',function(){w=-1;setTimeout(s,250)})})();
 </script>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
 
@@ -26,6 +26,12 @@
   <div class="wow-pin">
     <canvas class="wow-canvas" id="wow-canvas" role="img" aria-label="A two-storey villa in the jungle assembled from the steel frame to the finished house"></canvas>
     <div class="wow-scrim" aria-hidden="true"></div>
+    <div class="wow-labels" id="wow-labels" aria-hidden="true">
+      <span class="lbl" data-k="frame"><span class="lbl-t">Steel frame</span></span>
+      <span class="lbl" data-k="walls"><span class="lbl-t">Walls</span></span>
+      <span class="lbl" data-k="roof"><span class="lbl-t">Roof</span></span>
+      <span class="lbl" data-k="glazing"><span class="lbl-t">Glazing</span></span>
+    </div>
     <div class="wow-ui container">
       <div class="wow-head">
         <p class="eyebrow">Process</p>
@@ -49,6 +55,6 @@
   </div>
 </section>
 
-<script src="app.js" defer></script>
+<script src="app.js?v=4" defer></script>
 </body>
 </html>
