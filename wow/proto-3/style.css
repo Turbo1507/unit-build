@@ -1,0 +1,66 @@
+:root{
+  --blue:#0433ff;--ink:#141414;--ink-2:#5c5c5c;--mute:#a8a8a8;--bg:#f4f4f4;--white:#fff;
+  --gutter:56px;
+  --vh:8px; /* запасное значение, настоящее ставит скрипт в head */
+}
+@media (max-width:1023px){:root{--gutter:32px}}
+@media (max-width:599px){:root{--gutter:16px}}
+
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{overflow-x:clip}
+html{-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+body{font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-weight:400;color:var(--ink);background:var(--bg);line-height:1.25;-webkit-font-smoothing:antialiased}
+ol{list-style:none}
+i,em{font-style:normal}
+
+.container{width:min(1600px,100% - 2*var(--gutter));margin-inline:auto}
+.sec{padding:96px 0;background:var(--white)}
+.eyebrow{font-size:16px;line-height:20px;color:var(--ink-2)}
+.h2{font-size:48px;line-height:52px;font-weight:500;letter-spacing:-.01em;margin-top:16px;max-width:14em;text-wrap:balance}
+.lead{font-size:20px;line-height:28px;color:var(--ink-2);margin-top:24px;max-width:34em}
+
+/* сцена: внешний блок задаёт длину прокрутки, внутренний прилипает на один экран */
+.wow{position:relative;height:calc(var(--vh)*520);background:#1d2418}
+.wow-pin{position:sticky;top:0;height:calc(var(--vh)*100);overflow:hidden}
+.wow-canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.wow-scrim{position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(8,12,6,.62) 0,rgba(8,12,6,.36) 30%,rgba(8,12,6,0) 52%)}
+.wow .eyebrow,.wow .h2{color:#fff}
+
+.wow-ui{position:absolute;inset:0;margin-inline:auto;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;padding:72px 0 64px;pointer-events:none}
+.wow-head .h2{max-width:9em}
+
+.stages{display:grid;gap:12px}
+.stages li{display:flex;align-items:baseline;gap:16px;font-size:24px;line-height:28px;font-weight:500;color:rgba(255,255,255,.5);transition:color .3s ease}
+.stages .n{font-size:14px;line-height:28px;font-weight:400;width:20px;font-variant-numeric:tabular-nums}
+.stages li.done{color:rgba(255,255,255,.75)}
+.stages li.on{color:#fff}
+
+/* подписи слоёв: точка стоит на якоре модели, текст рядом */
+.wow-labels{position:absolute;inset:0;pointer-events:none}
+.lbl{position:absolute;left:0;top:0;display:flex;align-items:center;gap:8px;height:28px;padding:0 12px;margin:-14px 0 0 -15px;border-radius:14px;background:rgba(255,255,255,.92);font-size:14px;line-height:28px;font-weight:500;white-space:nowrap;opacity:0;transition:opacity .3s ease;will-change:transform}
+.lbl::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--blue);flex:none}
+.lbl.on{opacity:1}
+
+@media (max-width:1023px){
+  .sec{padding:72px 0}
+  .h2{font-size:36px;line-height:40px}
+}
+@media (max-width:599px){
+  .sec{padding:56px 0}
+  .eyebrow{font-size:14px;line-height:20px}
+  .h2{font-size:28px;line-height:32px;margin-top:12px}
+  .lead{font-size:16px;line-height:24px;margin-top:16px}
+  .wow-ui{padding:32px 0 32px}
+  .wow-scrim{background:linear-gradient(180deg,rgba(8,12,6,.6) 0,rgba(8,12,6,0) 30%,rgba(8,12,6,0) 66%,rgba(8,12,6,.6) 100%)}
+  .stages{gap:4px}
+  .stages li{font-size:18px;line-height:24px;gap:12px}
+  .stages .n{font-size:12px;line-height:24px;width:16px}
+  .lbl{font-size:12px;height:24px;line-height:24px;margin:-12px 0 0 -11px;border-radius:12px}
+}
+
+/* без анимации: один экран, готовый дом с разрезом */
+@media (prefers-reduced-motion:reduce){
+  .wow{height:auto}
+  .wow-pin{position:relative}
+  .stages li,.lbl{transition:none}
+}
