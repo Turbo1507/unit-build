@@ -2,7 +2,7 @@
 // Кадры лежат одним mp4 с коротким GOP. Файл качается кусками по GOP (Range), ближние к текущему месту первыми,
 // распаковка идёт через VideoDecoder, готовыми держим только несколько GOP вокруг текущего кадра.
 // Где VideoDecoder нет, тот же файл крутит обычный <video> перемоткой.
-const root = document.getElementById('wow');
+const root = document.getElementById('wow') || document.querySelector('.wow');
 const pin = root.querySelector('.wow-pin');
 const canvas = document.getElementById('wow-canvas');
 const ctx = canvas.getContext('2d', { alpha: false });

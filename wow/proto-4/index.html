@@ -2,56 +2,328 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex">
-<link rel="icon" href="data:,">
-<title>UNIT.BUILD process scene, rendered</title>
-<script>
-/* --vh в px: считается один раз и только при смене ширины, чтобы панели браузера не дёргали высоты */
-(function(){var d=document.documentElement,w=-1;function s(){if(innerWidth===w)return;w=innerWidth;d.style.setProperty('--vh',innerHeight/100+'px')}s();addEventListener('resize',s);addEventListener('orientationchange',function(){w=-1;setTimeout(s,250)})})();
-</script>
-<link rel="stylesheet" href="style.css?v=6">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://unitdeveloper.com; form-action 'self'; base-uri 'self'; object-src 'none'; upgrade-insecure-requests">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="theme-color" content="#0433ff">
+<title>UNIT.BUILD: villas and residential projects in Bali, from design to finish</title>
+<meta name="description" content="UNIT.BUILD coordinates design, engineering, steel-frame production and construction for villas and residential projects in Bali.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="UNIT.BUILD">
+<meta property="og:url" content="https://unit.build/">
+<meta property="og:title" content="UNIT.BUILD: building in Bali, from design to finish">
+<meta property="og:description" content="UNIT.BUILD coordinates design, engineering, steel-frame production and construction for villas and residential projects in Bali.">
+<meta property="og:image" content="https://unit.build/assets/img/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A UNIT. Space City building during finishing works, Bali">
+<meta property="og:locale" content="en_US">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="UNIT.BUILD: building in Bali, from design to finish">
+<meta name="twitter:description" content="UNIT.BUILD coordinates design, engineering, steel-frame production and construction for villas and residential projects in Bali.">
+<meta name="twitter:image" content="https://unit.build/assets/img/og.jpg">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","name":"UNIT.BUILD","url":"https://unit.build/","inLanguage":"en"},{"@type":"Organization","name":"UNIT.BUILD","url":"https://unit.build/","areaServed":"Bali, Indonesia","sameAs":["https://www.instagram.com/unit_build/"],"parentOrganization":{"@type":"Organization","name":"UNIT","url":"https://unitdeveloper.com"}}]}</script>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%278%27 fill=%27%230433ff%27/%3E%3Ccircle cx=%2722%27 cy=%2722%27 r=%273%27 fill=%27%23fff%27/%3E%3C/svg%3E">
+<link rel="preload" href="../../assets/fonts/hn-medium.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../../assets/fonts/hn-roman.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/site.css?v=1">
+<link rel="stylesheet" href="wow.css?v=1">
 </head>
 <body>
-
-<section class="sec">
-  <div class="container">
-    <h2 class="h2">Keep the key stages connected</h2>
-    <p class="lead">A build in Bali involves design, engineering, materials, logistics and local requirements. UNIT.BUILD coordinates the main stages, from planning through construction and finishing.</p>
+<header class="hdr is-over">
+  <div class="container hdr-in">
+    <a class="wordmark" href="#top" aria-label="UNIT.BUILD, back to top"><i class="u5">UNIT.</i>BUILD</a>
+    <nav class="nav" aria-label="Main">
+      <a href="#process">Process</a>
+      <a href="#production">Production</a>
+      <a href="#projects">Projects</a>
+      <a href="#updates">Updates</a>
+      <a href="#company">Company</a>
+    </nav>
+    <a class="btn btn-sm hdr-cta" href="#contact">Discuss your project</a>
   </div>
-</section>
+</header>
 
-<section class="wow" id="wow" aria-label="Process">
-  <div class="wow-pin">
-    <canvas class="wow-canvas" id="wow-canvas" role="img" aria-label="A two-storey villa in the jungle assembled from the steel frame to the finished house"></canvas>
-    <div class="wow-scrim" aria-hidden="true"></div>
-    <div class="wow-labels" id="wow-labels" aria-hidden="true">
-      <span class="lbl" data-k="frame"><span class="lbl-t">Steel frame</span></span>
-      <span class="lbl" data-k="walls"><span class="lbl-t">Walls</span></span>
-      <span class="lbl" data-k="roof"><span class="lbl-t">Roof</span></span>
-      <span class="lbl" data-k="glazing"><span class="lbl-t">Glazing</span></span>
+<main id="top">
+  <section class="hero">
+    <div class="hero-media">
+      <div class="hero-slide on"><picture>
+        <source media="(max-width:599px)" srcset="../../assets/img/hero-m.webp" type="image/webp">
+        <img src="../../assets/img/hero.webp" alt="A UNIT. Space City building during finishing works, May 2024" fetchpriority="high" width="1920" height="1280">
+      </picture></div>
+      <div class="hero-slide"><picture>
+        <source media="(max-width:599px)" srcset="../../assets/img/hero2-m.webp" type="image/webp">
+        <img src="../../assets/img/hero2.webp" alt="Render of a steel frame for a two-storey building" loading="lazy" width="1920" height="1280">
+      </picture></div>
+      <div class="hero-slide"><picture>
+        <source media="(max-width:599px)" srcset="../../assets/img/hero3-m.webp" type="image/webp">
+        <img src="../../assets/img/hero3.webp" alt="Render of a UNIT. Space Villa exterior" loading="lazy" width="1920" height="1280">
+      </picture></div>
     </div>
-    <div class="wow-ui container">
-      <div class="wow-head">
-        <h2 class="h2">How the project moves forward</h2>
+    <div class="container hero-in">
+      <h1 class="t">Building in&nbsp;Bali, from design to&nbsp;finish</h1>
+      <p class="t h1-sub">Villas and&nbsp;residential projects</p>
+      <p class="t hero-p"><i class="u5">UNIT.</i>BUILD coordinates design, engineering, <i class="nw">steel-frame</i> production and&nbsp;construction for&nbsp;residential projects in&nbsp;Bali</p>
+      <div class="btns">
+        <a class="btn btn-blue" href="#contact">Discuss your project</a>
+        <a class="btn btn-ghost" href="#projects">Explore our projects</a>
       </div>
-      <ol class="stages" id="wow-stages">
-        <li><span class="n">01</span><span class="s">Design</span></li>
-        <li><span class="n">02</span><span class="s">Engineering</span></li>
-        <li><span class="n">03</span><span class="s">Construction</span></li>
-        <li><span class="n">04</span><span class="s">Finishing</span></li>
+    </div>
+    <div class="hero-caps"><p class="hero-cap on"><i class="u5">UNIT.</i> Space City, finishing works, May&nbsp;2024</p><p class="hero-cap" aria-hidden="true">Steel frame of&nbsp;a&nbsp;building, render</p><p class="hero-cap" aria-hidden="true"><i class="u5">UNIT.</i> Space Villa, render</p></div>
+    <div class="hero-dots" role="group" aria-label="Photo"></div>
+  </section>
+
+  <section class="sec" id="overview">
+    <div class="container">
+      <h2 class="t h2">Keep the&nbsp;key stages connected</h2>
+      <p class="t lead">A&nbsp;build in&nbsp;Bali involves design, engineering, materials, logistics and&nbsp;local requirements. <i class="u5">UNIT.</i>BUILD coordinates the&nbsp;main stages, from planning through construction and&nbsp;finishing</p>
+    </div>
+  </section>
+
+  <section class="wow" id="process" aria-label="Process">
+    <div class="wow-pin">
+      <canvas class="wow-canvas" id="wow-canvas" role="img" aria-label="A two-storey villa in the jungle assembled from the steel frame to the finished house"></canvas>
+      <div class="wow-scrim" aria-hidden="true"></div>
+      <div class="wow-labels" id="wow-labels" aria-hidden="true">
+        <span class="lbl" data-k="frame"><span class="lbl-t">Steel frame</span></span>
+        <span class="lbl" data-k="walls"><span class="lbl-t">Walls</span></span>
+        <span class="lbl" data-k="roof"><span class="lbl-t">Roof</span></span>
+        <span class="lbl" data-k="glazing"><span class="lbl-t">Glazing</span></span>
+      </div>
+      <div class="wow-ui container">
+        <h2 class="t h2">How the&nbsp;project moves forward</h2>
+        <ol class="wow-steps" id="wow-stages">
+          <li><span class="n">01</span><span class="s">Design</span></li>
+          <li><span class="n">02</span><span class="s">Engineering</span></li>
+          <li><span class="n">03</span><span class="s">Construction</span></li>
+          <li><span class="n">04</span><span class="s">Finishing</span></li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="production">
+    <div class="container">
+      <h2 class="t h2"><i class="nw">Steel-frame</i> production in&nbsp;Bali</h2>
+      <p class="t lead"><i class="u5">UNIT.</i>FRAMES makes <i class="nw">steel-frame</i> components for&nbsp;<i class="u5">UNIT.</i> projects at&nbsp;its Bali facility. Factory and&nbsp;site teams coordinate fabrication and&nbsp;assembly</p>
+      <ul class="media rail">
+        <li class="tile is-photo"><img src="../../assets/img/prod-steel.webp" alt="Corridor of a building with exposed light-gauge steel wall and roof framing" width="810" height="1080" loading="lazy"><span class="tag">Archive photo</span><p class="t tile-c"><i class="nw">Light-gauge</i> steel framing before finishing</p></li>
+        <li class="tile is-photo"><img src="../../assets/img/prod-render.webp" alt="Render of a two-storey steel frame" width="733" height="977" loading="lazy"><span class="tag">Render</span><p class="t tile-c">Steel frame of&nbsp;a&nbsp;<i class="nw">two-storey</i> building</p></li>
+        <li class="tile is-ph"><svg class="ph-i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></svg><div class="tile-b"><h3 class="t">Factory floor</h3><p class="t">Photos of&nbsp;the&nbsp;<i class="u5">UNIT.</i>FRAMES facility and&nbsp;equipment will be&nbsp;added here</p></div></li>
+        <li class="tile is-ph"><svg class="ph-i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></svg><div class="tile-b"><h3 class="t">Quality checks and&nbsp;finished components</h3><p class="t">Photos of&nbsp;checks, marking and&nbsp;components ready for&nbsp;delivery will be&nbsp;added here</p></div></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="sec" id="projects">
+    <div class="container">
+      <h2 class="t h2">See our residential projects</h2>
+      <p class="t lead">Explore project details, specifications and&nbsp;construction progress</p>
+      <div class="prj-list rail">
+        <article class="prj">
+          <div class="prj-photo"><img src="../../assets/img/p-max.webp" alt="Render of a row of two-storey UNIT. Space Max residences with terraces" width="1200" height="900" loading="lazy"><span class="tag">Render</span></div>
+          <div class="prj-body">
+            <h3 class="t"><i class="u5">UNIT.</i> Space Max</h3>
+            <p class="t">2&nbsp;bedrooms +&nbsp;living area</p>
+            <a class="btn btn-blue" href="https://unitspace.city" target="_blank" rel="noopener noreferrer" data-todo="project-page-url">View project</a>
+          </div>
+        </article>
+        <article class="prj">
+          <div class="prj-photo"><img src="../../assets/img/p-villa.webp" alt="Render of a UNIT. Space Villa with a dark slatted facade" width="1200" height="900" loading="lazy"><span class="tag">Render</span></div>
+          <div class="prj-body">
+            <h3 class="t"><i class="u5">UNIT.</i> Space Villa</h3>
+            <p class="t">3&nbsp;bedrooms +&nbsp;living area</p>
+            <a class="btn btn-blue" href="https://unitspace.city" target="_blank" rel="noopener noreferrer" data-todo="project-page-url">View project</a>
+          </div>
+        </article>
+      </div>
+      <ul class="ints rail">
+        <li class="int"><img src="../../assets/img/int-living.webp" alt="Render of a living area with a dining table and a terrace view" width="1280" height="720" loading="lazy"><span class="tag">Living area, render</span></li>
+        <li class="int"><img src="../../assets/img/int-kitchen.webp" alt="Render of a dark kitchen with a wooden dining table" width="1280" height="720" loading="lazy"><span class="tag">Kitchen, render</span></li>
+        <li class="int"><img src="../../assets/img/int-bedroom.webp" alt="Render of a bedroom with floor-to-ceiling windows" width="1280" height="720" loading="lazy"><span class="tag">Bedroom, render</span></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="sec" id="story">
+    <div class="container">
+      <h2 class="t h2">One project, start to&nbsp;finish</h2>
+      <p class="t lead">A&nbsp;completed build shown stage by&nbsp;stage, with dates, photos and&nbsp;the&nbsp;scope of&nbsp;<i class="u5">UNIT.</i>BUILD’s work. This case study is&nbsp;being prepared</p>
+      <dl class="facts">
+        <div><dt class="t">Project</dt><dd class="t">To&nbsp;be&nbsp;added</dd></div>
+        <div><dt class="t">Location</dt><dd class="t">To&nbsp;be&nbsp;added</dd></div>
+        <div><dt class="t">Type and&nbsp;scale</dt><dd class="t">To&nbsp;be&nbsp;added</dd></div>
+        <div><dt class="t">Role of&nbsp;<i class="u5">UNIT.</i>BUILD</dt><dd class="t">To&nbsp;be&nbsp;added</dd></div>
+        <div><dt class="t">Total duration</dt><dd class="t">To&nbsp;be&nbsp;added</dd></div>
+      </dl>
+      <ol class="stages">
+        <li class="stg"><div class="ph"><svg class="ph-i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></svg><span>Photo to&nbsp;be&nbsp;added</span></div><div class="stg-b"><h3 class="t">Design</h3><p class="t">Dates to&nbsp;be&nbsp;added</p></div></li>
+        <li class="stg"><div class="ph"><svg class="ph-i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></svg><span>Photo to&nbsp;be&nbsp;added</span></div><div class="stg-b"><h3 class="t">Engineering</h3><p class="t">Dates to&nbsp;be&nbsp;added</p></div></li>
+        <li class="stg"><div class="ph"><svg class="ph-i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></svg><span>Photo to&nbsp;be&nbsp;added</span></div><div class="stg-b"><h3 class="t">Production</h3><p class="t">Dates to&nbsp;be&nbsp;added</p></div></li>
+        <li class="stg"><div class="ph"><svg class="ph-i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></svg><span>Photo to&nbsp;be&nbsp;added</span></div><div class="stg-b"><h3 class="t">Construction</h3><p class="t">Dates to&nbsp;be&nbsp;added</p></div></li>
+        <li class="stg"><div class="ph"><svg class="ph-i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></svg><span>Photo to&nbsp;be&nbsp;added</span></div><div class="stg-b"><h3 class="t">Finishing</h3><p class="t">Dates to&nbsp;be&nbsp;added</p></div></li>
+        <li class="stg"><div class="ph"><svg class="ph-i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></svg><span>Photo to&nbsp;be&nbsp;added</span></div><div class="stg-b"><h3 class="t">Handover</h3><p class="t">Dates to&nbsp;be&nbsp;added</p></div></li>
       </ol>
     </div>
-  </div>
-</section>
+  </section>
 
-<section class="sec">
-  <div class="container">
-    <h2 class="h2">Steel-frame production in Bali</h2>
-    <p class="lead">UNIT.FRAMES makes steel-frame components for UNIT. projects at its Bali facility. Factory and site teams coordinate fabrication and assembly.</p>
-  </div>
-</section>
+  <section class="sec" id="updates">
+    <div class="container">
+      <h2 class="t h2">Project updates</h2>
+      <p class="t lead">Each update shows the&nbsp;project name, date and&nbsp;current stage, with original photos or&nbsp;video. Earlier items are marked as&nbsp;archive</p>
+      <div class="upd-list rail">
+        <article class="upd">
+          <div class="upd-photo"><img src="../../assets/img/upd-1.webp" alt="A worker on scaffolding finishing a facade opening" width="900" height="900" loading="lazy"><span class="tag">Archive</span></div>
+          <div class="upd-body">
+            <span class="t upd-meta">May&nbsp;2024</span>
+            <h3 class="t"><i class="u5">UNIT.</i> Space City</h3>
+            <p class="t">Stage to&nbsp;be&nbsp;added</p>
+          </div>
+        </article>
+        <article class="upd">
+          <div class="upd-photo"><img src="../../assets/img/upd-2.webp" alt="A two-storey building with a metal-clad upper floor and a pool under construction" width="900" height="900" loading="lazy"><span class="tag">Archive</span></div>
+          <div class="upd-body">
+            <span class="t upd-meta">May&nbsp;2024</span>
+            <h3 class="t"><i class="u5">UNIT.</i> Space City</h3>
+            <p class="t">Stage to&nbsp;be&nbsp;added</p>
+          </div>
+        </article>
+        <article class="upd">
+          <div class="ph"><svg class="ph-i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></svg><span>Photo or&nbsp;video to&nbsp;be&nbsp;added</span></div>
+          <div class="upd-body">
+            <span class="t upd-meta">Date</span>
+            <h3 class="t">Project name</h3>
+            <p class="t">Current stage of&nbsp;the&nbsp;works. New updates will be&nbsp;added here</p>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
 
-<script src="app.js?v=5" defer></script>
+  <section class="sec" id="company">
+    <div class="container">
+      <h2 class="t h2">Company and&nbsp;team</h2>
+      <p class="t lead">The&nbsp;people responsible for&nbsp;design and&nbsp;construction at&nbsp;<i class="u5">UNIT.</i>BUILD. Company details and&nbsp;team profiles are being prepared</p>
+      <div class="team">
+        <div class="co">
+          <h3 class="t">Company profile</h3>
+          <dl class="co-list">
+            <div><dt class="t">Legal name</dt><dd class="t">To&nbsp;be&nbsp;added</dd></div>
+            <div><dt class="t">Working in&nbsp;Bali since</dt><dd class="t">To&nbsp;be&nbsp;added</dd></div>
+            <div><dt class="t">Types of&nbsp;work</dt><dd class="t">To&nbsp;be&nbsp;added</dd></div>
+            <div><dt class="t">Service area</dt><dd class="t">To&nbsp;be&nbsp;added</dd></div>
+            <div><dt class="t">Licences and&nbsp;permits</dt><dd class="t">To&nbsp;be&nbsp;added</dd></div>
+            <div><dt class="t">Office and&nbsp;working hours</dt><dd class="t">To&nbsp;be&nbsp;added</dd></div>
+          </dl>
+        </div>
+        <ul class="ppl rail">
+          <li class="per"><div class="ph"><svg class="ph-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span>Portrait to&nbsp;be&nbsp;added</span></div><div class="per-b"><h3 class="t">Steven Fedos</h3><p class="t">Founder of&nbsp;<i class="u5">UNIT.</i></p></div></li>
+          <li class="per"><div class="ph"><svg class="ph-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span>Portrait to&nbsp;be&nbsp;added</span></div><div class="per-b"><h3 class="t">Construction lead</h3><p class="t">Name and&nbsp;short bio to&nbsp;be&nbsp;added</p></div></li>
+          <li class="per"><div class="ph"><svg class="ph-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span>Portrait to&nbsp;be&nbsp;added</span></div><div class="per-b"><h3 class="t">Lead engineer</h3><p class="t">Name and&nbsp;short bio to&nbsp;be&nbsp;added</p></div></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec sec-last" id="contact">
+    <div class="container">
+      <div class="contact">
+        <div class="contact-txt">
+          <h2 class="t h2">Tell us&nbsp;what you’re planning</h2>
+          <p class="t">Send us&nbsp;a&nbsp;few details about your project. We’ll get back to&nbsp;you to&nbsp;talk through what comes next</p>
+        </div>
+        <form class="lead-form" id="leadForm" method="post" action="#contact" novalidate data-endpoint="https://unitdeveloper.com/wp-json/unit/v1/build-lead" data-label-message="Send us a message" data-label-meeting="Book a meeting" data-sending="Sending…" data-fail="We couldn’t send your request. Please try again in a minute">
+          <fieldset class="seg">
+            <legend class="sr">What would you like to&nbsp;do</legend>
+            <label class="seg-o"><input type="radio" name="intent" value="message" checked><span>Send us&nbsp;a&nbsp;message</span></label>
+            <label class="seg-o"><input type="radio" name="intent" value="meeting"><span>Book a&nbsp;meeting</span></label>
+          </fieldset>
+          <div class="fields">
+            <div class="f f-wide">
+              <label class="t" for="lfName">Name</label>
+              <input id="lfName" name="name" type="text" autocomplete="name" required maxlength="80" data-err="Please enter your name">
+              <p class="f-err" id="lfNameErr" role="alert"></p>
+            </div>
+            <div class="f">
+              <label class="t" for="lfPhone">Phone or&nbsp;WhatsApp</label>
+              <input id="lfPhone" name="phone" type="tel" autocomplete="tel" inputmode="tel" maxlength="32" placeholder="+62" data-err="Check the phone number" data-need="Leave a phone number or an email">
+              <p class="f-err" id="lfPhoneErr" role="alert"></p>
+            </div>
+            <div class="f">
+              <label class="t" for="lfEmail">Email</label>
+              <input id="lfEmail" name="email" type="email" autocomplete="email" inputmode="email" maxlength="120" data-err="Check the email address">
+              <p class="f-err" id="lfEmailErr" role="alert"></p>
+            </div>
+            <div class="f">
+              <label class="t" for="lfType">Project type</label>
+              <select id="lfType" name="type">
+                <option value="">Not selected</option>
+                <option>Private villa</option>
+                <option>Several villas</option>
+                <option>Residential complex</option>
+                <option>Hotel</option>
+                <option>Other</option>
+              </select>
+            </div>
+            <div class="f">
+              <label class="t" for="lfStage">Project stage</label>
+              <select id="lfStage" name="stage">
+                <option value="">Not selected</option>
+                <option>Idea</option>
+                <option>Design</option>
+                <option>Preparing to&nbsp;build</option>
+                <option>Under construction</option>
+                <option>Other</option>
+              </select>
+            </div>
+            <div class="f f-wide">
+              <label class="t" for="lfPlace">Area or&nbsp;plot address, if known</label>
+              <input id="lfPlace" name="location" type="text" maxlength="160">
+            </div>
+            <div class="f">
+              <label class="t" for="lfSize">Floor area or&nbsp;number of&nbsp;units</label>
+              <input id="lfSize" name="size" type="text" maxlength="80">
+            </div>
+            <div class="f">
+              <label class="t" for="lfStart">Preferred start</label>
+              <input id="lfStart" name="start" type="text" maxlength="80">
+            </div>
+            <div class="f f-wide">
+              <label class="t" for="lfText">Comment</label>
+              <textarea id="lfText" name="comment" rows="4" maxlength="2000"></textarea>
+            </div>
+          </div>
+          <div class="hp" aria-hidden="true"><label>Website<input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
+          <div class="agree">
+            <label class="chk"><input type="checkbox" id="lfAgree" name="consent" value="1" required data-err="Please confirm your consent"><span class="chk-box" aria-hidden="true"></span><span class="chk-t">I agree to&nbsp;the&nbsp;processing of&nbsp;my personal data so&nbsp;that <i class="u5">UNIT.</i>BUILD can reply to&nbsp;this request</span></label>
+            <p class="f-err" id="lfAgreeErr" role="alert"></p>
+          </div>
+          <button class="btn btn-blue" type="submit">Send us&nbsp;a&nbsp;message</button>
+          <p class="form-note" id="leadNote" role="status" aria-live="polite"></p>
+          <div class="form-ok" id="leadOk" hidden>
+            <h3 class="t" tabindex="-1">Thank you, your request has been received</h3>
+            <p class="t">We’ll get back to&nbsp;you to&nbsp;talk through what comes next</p>
+            <button class="btn btn-line" type="button" id="leadAgain">Send another request</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="ftr">
+  <div class="container ftr-in">
+    <span class="t wordmark"><i class="u5">UNIT.</i>BUILD</span>
+    <nav class="ftr-links" aria-label="UNIT. links">
+      <a class="t" href="https://www.instagram.com/unit_build/" target="_blank" rel="noopener noreferrer">Instagram</a>
+      <a class="t" href="https://unitspace.city" target="_blank" rel="noopener noreferrer">unitspace.city</a>
+      <a class="t" href="https://unitdeveloper.com" target="_blank" rel="noopener noreferrer">unitdeveloper.com</a>
+      <span class="t">©&nbsp;2026 <i class="u5">UNIT.</i></span>
+    </nav>
+  </div>
+</footer>
+<script src="../../assets/site.js?v=1" defer></script>
+<script src="app.js?v=6" defer></script>
 </body>
 </html>

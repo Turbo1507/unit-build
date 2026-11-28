@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:,">
+<title>UNIT.BUILD process scene, rendered</title>
+<script>
+/* --vh в px: считается один раз и только при смене ширины, чтобы панели браузера не дёргали высоты */
+(function(){var d=document.documentElement,w=-1;function s(){if(innerWidth===w)return;w=innerWidth;d.style.setProperty('--vh',innerHeight/100+'px')}s();addEventListener('resize',s);addEventListener('orientationchange',function(){w=-1;setTimeout(s,250)})})();
+</script>
+<link rel="stylesheet" href="style.css?v=6">
+</head>
+<body>
+
+<section class="sec">
+  <div class="container">
+    <h2 class="h2">Keep the key stages connected</h2>
+    <p class="lead">A build in Bali involves design, engineering, materials, logistics and local requirements. UNIT.BUILD coordinates the main stages, from planning through construction and finishing.</p>
+  </div>
+</section>
+
+<section class="wow" id="wow" aria-label="Process">
+  <div class="wow-pin">
+    <canvas class="wow-canvas" id="wow-canvas" role="img" aria-label="A two-storey villa in the jungle assembled from the steel frame to the finished house"></canvas>
+    <div class="wow-scrim" aria-hidden="true"></div>
+    <div class="wow-labels" id="wow-labels" aria-hidden="true">
+      <span class="lbl" data-k="frame"><span class="lbl-t">Steel frame</span></span>
+      <span class="lbl" data-k="walls"><span class="lbl-t">Walls</span></span>
+      <span class="lbl" data-k="roof"><span class="lbl-t">Roof</span></span>
+      <span class="lbl" data-k="glazing"><span class="lbl-t">Glazing</span></span>
+    </div>
+    <div class="wow-ui container">
+      <div class="wow-head">
+        <h2 class="h2">How the project moves forward</h2>
+      </div>
+      <ol class="stages" id="wow-stages">
+        <li><span class="n">01</span><span class="s">Design</span></li>
+        <li><span class="n">02</span><span class="s">Engineering</span></li>
+        <li><span class="n">03</span><span class="s">Construction</span></li>
+        <li><span class="n">04</span><span class="s">Finishing</span></li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<section class="sec">
+  <div class="container">
+    <h2 class="h2">Steel-frame production in Bali</h2>
+    <p class="lead">UNIT.FRAMES makes steel-frame components for UNIT. projects at its Bali facility. Factory and site teams coordinate fabrication and assembly.</p>
+  </div>
+</section>
+
+<script src="app.js?v=5" defer></script>
+</body>
+</html>
