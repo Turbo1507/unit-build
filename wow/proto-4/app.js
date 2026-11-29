@@ -101,8 +101,8 @@ function pickSrc() {
   let need = Math.max(vw, vh * set.w / set.h) * dpr;
   if (vw < 700) need = Math.min(need, 1600);
   if (slowNet) need = Math.min(need, 1280);
-  // больше 1600 файлы только увеличены с резкостью: им место на плотных экранах, обычным мониторам хватает 1600
-  if ((devicePixelRatio || 1) < 1.5) need = Math.min(need, 1600);
+  // файл 2560 нужен, только если экран действительно шире 1600 точек кадра
+  if (need <= 1700) need = Math.min(need, 1600);
   const list = set.src;
   return list.find((s) => s.w >= need * 0.9) || list[list.length - 1];
 }
