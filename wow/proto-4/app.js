@@ -13,7 +13,8 @@ const LABEL_OFF = 0.92;
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const STAGE_START = [0, 0.12, 0.47, 0.8];
 const EASE_MS = 40;            // постоянная времени догона прокрутки
-const CACHE_BYTES = 360e6;     // потолок распакованных кадров в памяти
+// потолок распакованных кадров в памяти: больше там, где браузер говорит, что памяти много
+const CACHE_BYTES = (navigator.deviceMemory || 0) >= 8 ? 720e6 : 360e6;
 const NET_PARALLEL = 2;
 const forceVideo = /[?&]video\b/.test(location.search) || !('VideoDecoder' in window);
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
@@ -36,7 +37,7 @@ fetch('frames/frames.json?v=4').then((r) => r.json()).then((d) => {
 });
 new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting) && !live) { live = true; pvStart(); net(); pump(); } }, { rootMargin: '150% 0px' }).observe(root);
 // медленная сеть или экономия трафика: файл полегче
-const slowNet = (() => { const c = navigator.connection; return !!c && (c.saveData || /(^|-)(2g|3g)$/.test(c.effectiveType || '')); })();
+const slowNet = (() => { const c = navigator.connection; return !!c && (c.saveData || /(^|-)2g$/.test(c.effectiveType || '')); })();
 
 /* ---------- черновой поток ---------- */
 // маленький файл качается целиком первым и закрывает места, куда чёткие кадры ещё не дошли: картинка не замирает на медленной сети
@@ -100,6 +101,8 @@ function pickSrc() {
   let need = Math.max(vw, vh * set.w / set.h) * dpr;
   if (vw < 700) need = Math.min(need, 1600);
   if (slowNet) need = Math.min(need, 1280);
+  // больше 1600 файлы только увеличены с резкостью: им место на плотных экранах, обычным мониторам хватает 1600
+  if ((devicePixelRatio || 1) < 1.5) need = Math.min(need, 1600);
   const list = set.src;
   return list.find((s) => s.w >= need * 0.9) || list[list.length - 1];
 }
@@ -178,7 +181,8 @@ function pump() {
   if (!decoder || job >= 0) return;
   const c = reduce ? gops.length - 1 : centreGop();
   const keep = Math.max(2, Math.floor(maxFrames / src.gop));
-  const reach = Math.max(1, (keep - 1) >> 1);
+  // распаковываем только то, что влезает целиком, иначе группы кадров выталкивают друг друга по кругу
+  const reach = (keep - 1) >> 1;
   const i = nextGop((k) => gopBuf[k] && !gopDone[k] && Math.abs(k - c) <= reach);
   if (i < 0) return;
   // лишние GOP выбрасываем, начиная с самых дальних
