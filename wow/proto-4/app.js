@@ -6,6 +6,7 @@ const root = document.getElementById('wow') || document.querySelector('.wow');
 const pin = root.querySelector('.wow-pin');
 const canvas = document.getElementById('wow-canvas');
 const ctx = canvas.getContext('2d', { alpha: false });
+ctx.imageSmoothingQuality = 'high';
 const stageEls = [...document.querySelectorAll('#wow-stages li')];
 const labelEls = [...document.querySelectorAll('#wow-labels .lbl')];
 const LABEL_OFF = 0.92;
@@ -19,23 +20,78 @@ const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 
 let data, set, src = null, epoch = 0;
 let vw = 1, vh = 1, cur = 0, goal = 0, raf = 0, lastT = 0, dir = 1;
-let shownIdx = -1, shownP = -1, rect = null, dirty = true;
+let shownIdx = -1, shownP = -1, rect = null, dirty = true, shownKey = '';
 
 // состояние загрузки и распаковки по GOP
 let gops = [], gopBuf = [], gopNet = [], gopCtl = [], netLive = 0, noRange = false, first = true;
 let decoder = null, job = -1, cache = new Map(), gopDone = [], maxFrames = 24, crop = null, cropKey = '';
 let video = null, gen = 0;
 // качать начинаем, когда блок близко: до этого канал нужен первому экрану сайта
-let live = false, poster = null;
+let live = false, poster = null, rangeRetry = false;
 
-fetch('frames/frames.json?v=3').then((r) => r.json()).then((d) => {
+fetch('frames/frames.json?v=4').then((r) => r.json()).then((d) => {
   data = d; set = d.desk;
   if (set.poster) { const im = new Image(); im.decoding = 'async'; im.onload = () => { poster = im; dirty = true; request(); }; im.src = set.poster; }
-  resize();
+  resize(); pvStart();
 });
-new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting) && !live) { live = true; net(); pump(); } }, { rootMargin: '150% 0px' }).observe(root);
+new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting) && !live) { live = true; pvStart(); net(); pump(); } }, { rootMargin: '150% 0px' }).observe(root);
 // медленная сеть или экономия трафика: файл полегче
 const slowNet = (() => { const c = navigator.connection; return !!c && (c.saveData || /(^|-)(2g|3g)$/.test(c.effectiveType || '')); })();
+
+/* ---------- черновой поток ---------- */
+// маленький файл качается целиком первым и закрывает места, куда чёткие кадры ещё не дошли: картинка не замирает на медленной сети
+const PV_REACH = 3;            // сколько GOP чернового потока держим распакованными по каждую сторону
+const pv = { s: null, buf: null, dec: null, bmp: new Map(), done: new Set(), job: -1, state: 0 };
+function pvStart() {
+  if (pv.state || !set || !live || forceVideo) return;
+  if (!set.prev) { pv.state = -1; return; }
+  pv.state = 1; pv.s = set.prev;
+  const s = pv.s;
+  const cfg = { codec: s.codec, codedWidth: s.w, codedHeight: s.h, description: Uint8Array.from(atob(s.desc), (c) => c.charCodeAt(0)), optimizeForLatency: true };
+  VideoDecoder.isConfigSupported(cfg)
+    .then((r) => {
+      if (!r.supported) throw 0;
+      pv.dec = new VideoDecoder({ output: pvFrame, error: () => { pv.dec = null; } });
+      pv.dec.configure(cfg);
+      return fetch(s.file).then((r) => r.arrayBuffer());
+    })
+    .then((b) => { pv.buf = b; pv.state = 2; pvPump(); }, () => { pv.state = -1; })
+    .finally(() => net());
+}
+function pvPump() {
+  if (!pv.dec || !pv.buf || pv.job >= 0 || !set) return;
+  const s = pv.s, G = Math.ceil(s.size.length / s.gop);
+  const c = Math.min(G - 1, Math.floor(Math.round(cur * (set.n - 1)) / s.gop));
+  let i = -1;
+  for (let d = 0; d <= PV_REACH && i < 0; d++) for (const k of d ? [c + d * dir, c - d * dir] : [c]) if (k >= 0 && k < G && !pv.done.has(k)) { i = k; break; }
+  if (i < 0) return;
+  for (const k of [...pv.done]) if (Math.abs(k - c) > PV_REACH) {
+    pv.done.delete(k);
+    for (let f = k * s.gop; f < Math.min(s.size.length, (k + 1) * s.gop); f++) { const b = pv.bmp.get(f); if (b) { b.close(); pv.bmp.delete(f); } }
+  }
+  pv.job = i; pv.done.add(i);
+  const a = i * s.gop, z = Math.min(s.size.length, a + s.gop);
+  for (let k = a; k < z; k++) pv.dec.decode(new EncodedVideoChunk({ type: k === a ? 'key' : 'delta', timestamp: k * 1000, data: new Uint8Array(pv.buf, s.off[k], s.size[k]) }));
+  pv.dec.flush().catch(() => {}).finally(() => { pv.job = -1; pvPump(); });
+}
+function pvFrame(f) {
+  const k = Math.round(f.timestamp / 1000);
+  createImageBitmap(f).then((b) => {
+    if (!pv.done.has(Math.floor(k / pv.s.gop))) { b.close(); return; }
+    const o = pv.bmp.get(k); if (o) o.close();
+    pv.bmp.set(k, b); dirty = true; request();
+  }, () => {});
+  f.close();
+}
+// ближайший черновой кадр, который ближе к нужному, чем чёткий
+function pvNearest(want, hi) {
+  const lim = hi < 0 ? set.n : Math.abs(hi - want);
+  for (let d = 0; d < lim; d++) {
+    if (pv.bmp.has(want - d * dir)) return want - d * dir;
+    if (pv.bmp.has(want + d * dir)) return want + d * dir;
+  }
+  return -1;
+}
 
 /* ---------- выбор файла под экран ---------- */
 function pickSrc() {
@@ -93,16 +149,18 @@ function net() {
   // место, где стоит зритель, ещё не скачано: дальние загрузки снимаем и отдаём ему весь канал
   const urgent = !gopNet[c] || (gopNet[c] === 1 && netLive > 1 && !gopBuf[c]);
   if (urgent) gopCtl.forEach((ctl, k) => { if (ctl && Math.abs(k - c) > 1) ctl.abort(); });
-  // пока нет первого кадра, качаем только один кусок
-  while (netLive < (first ? 1 : NET_PARALLEL)) {
+  // пока нет первого кадра, качаем только один кусок; пока идёт черновой поток, остальное ждёт его
+  while (netLive < (first ? 1 : pv.state === 1 ? 0 : NET_PARALLEL)) {
     const i = nextGop((k) => !gopNet[k]);
     if (i < 0) return;
     const g = gops[i], e = epoch, ctl = new AbortController();
     gopNet[i] = 1; gopCtl[i] = ctl; netLive++;
     fetch(src.file, { headers: { Range: `bytes=${g.from}-${g.to - 1}` }, signal: ctl.signal }).then((r) => {
       if (r.status === 206) return r.arrayBuffer().then((b) => { if (e === epoch) { gopBuf[i] = b; gopNet[i] = 2; first = false; } });
-      // сервер без Range отдал файл целиком: режем его сами
       if (e !== epoch || noRange) return;
+      // холодный кэш CDN иногда отвечает на первый запрос куска целым файлом: обрываем и просим кусок ещё раз
+      if (!rangeRetry) { rangeRetry = true; ctl.abort(); gopNet[i] = 0; return; }
+      // сервер без Range отдал файл целиком: режем его сами
       noRange = true;
       return r.arrayBuffer().then((b) => {
         if (e !== epoch) return;
@@ -202,6 +260,7 @@ function resize() {
   // холст в пикселях экрана, но не плотнее самого кадра
   const k = Math.max(1, Math.min(Math.min(devicePixelRatio || 1, 2), Math.min(s.w / vw, s.h / vh)));
   canvas.width = Math.round(vw * k); canvas.height = Math.round(vh * k);
+  ctx.imageSmoothingQuality = 'high';
   rect = cover(canvas.width, canvas.height);
   // видимая часть кадра в пикселях файла
   const f = s.w / rect.w;
@@ -231,9 +290,16 @@ function draw(p) {
       i = Math.min(set.n - 1, Math.max(0, Math.floor(video.currentTime * fps)));
     }
   } else {
-    i = nearest(want);
-    if (i >= 0 && (i !== shownIdx || dirty)) ctx.drawImage(cache.get(i), 0, 0);
-    else if (i < 0 && poster && dirty) ctx.drawImage(poster, rect.x, rect.y, rect.w, rect.h);
+    const h = nearest(want);
+    // чёткий кадр рядом с нужным: он; иначе черновой, если он ближе; иначе заставка
+    const q = h >= 0 && Math.abs(h - want) <= 1 ? -1 : pvNearest(want, h);
+    if (q >= 0) {
+      i = q;
+      if ('p' + q !== shownKey || dirty) { ctx.drawImage(pv.bmp.get(q), rect.x, rect.y, rect.w, rect.h); shownKey = 'p' + q; }
+    } else if (h >= 0) {
+      i = h;
+      if ('h' + h !== shownKey || dirty) { ctx.drawImage(cache.get(h), 0, 0); shownKey = 'h' + h; }
+    } else if (poster && dirty) ctx.drawImage(poster, rect.x, rect.y, rect.w, rect.h);
   }
   if (i >= 0) shownIdx = i;
   dirty = false;
@@ -280,7 +346,7 @@ function frame(t) {
   const exact = (cur !== shownP || dirty || video) ? draw(cur) : true;
   shownP = cur; stages(cur);
   if (stat) stat(t, dt);
-  net(); pump();
+  net(); pump(); pvPump();
   if (cur !== goal || (video && !exact)) request(); else lastT = 0;
 }
 
@@ -301,10 +367,11 @@ window.__wow = {
   loaded: () => gopNet.filter((v) => v === 2).length + '/' + gops.length,
   loadedAll: () => gops.length > 0 && gopNet.every((v) => v === 2),
   cached: () => cache.size,
+  hiShown: () => shownKey[0] === 'h',
   record: (on) => {
     if (!on) { const r = stat && stat.log; stat = null; return r; }
     const log = [];
-    stat = (t, dt) => log.push([Math.round(t), +dt.toFixed(1), Math.round(goal * (set.n - 1)), Math.round(cur * (set.n - 1)), shownIdx]);
+    stat = (t, dt) => log.push([Math.round(t), +dt.toFixed(1), Math.round(goal * (set.n - 1)), Math.round(cur * (set.n - 1)), shownIdx, shownKey[0] || '-']);
     stat.log = log;
   },
 };
