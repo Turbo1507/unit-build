@@ -28,7 +28,7 @@ let video = null, gen = 0;
 // качать начинаем, когда блок близко: до этого канал нужен первому экрану сайта
 let live = false, poster = null;
 
-fetch('frames/frames.json?v=2').then((r) => r.json()).then((d) => {
+fetch('frames/frames.json?v=3').then((r) => r.json()).then((d) => {
   data = d; set = d.desk;
   if (set.poster) { const im = new Image(); im.decoding = 'async'; im.onload = () => { poster = im; dirty = true; request(); }; im.src = set.poster; }
   resize();
