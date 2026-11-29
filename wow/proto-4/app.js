@@ -25,8 +25,17 @@ let shownIdx = -1, shownP = -1, rect = null, dirty = true;
 let gops = [], gopBuf = [], gopNet = [], gopCtl = [], netLive = 0, noRange = false, first = true;
 let decoder = null, job = -1, cache = new Map(), gopDone = [], maxFrames = 24, crop = null, cropKey = '';
 let video = null, gen = 0;
+// качать начинаем, когда блок близко: до этого канал нужен первому экрану сайта
+let live = false, poster = null;
 
-fetch('frames/frames.json?v=1').then((r) => r.json()).then((d) => { data = d; set = d.desk; resize(); });
+fetch('frames/frames.json?v=2').then((r) => r.json()).then((d) => {
+  data = d; set = d.desk;
+  if (set.poster) { const im = new Image(); im.decoding = 'async'; im.onload = () => { poster = im; dirty = true; request(); }; im.src = set.poster; }
+  resize();
+});
+new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting) && !live) { live = true; net(); pump(); } }, { rootMargin: '150% 0px' }).observe(root);
+// медленная сеть или экономия трафика: файл полегче
+const slowNet = (() => { const c = navigator.connection; return !!c && (c.saveData || /(^|-)(2g|3g)$/.test(c.effectiveType || '')); })();
 
 /* ---------- выбор файла под экран ---------- */
 function pickSrc() {
@@ -34,6 +43,7 @@ function pickSrc() {
   // сколько пикселей кадра по ширине нужно, чтобы закрыть экран один к одному
   let need = Math.max(vw, vh * set.w / set.h) * dpr;
   if (vw < 700) need = Math.min(need, 1600);
+  if (slowNet) need = Math.min(need, 1280);
   const list = set.src;
   return list.find((s) => s.w >= need * 0.9) || list[list.length - 1];
 }
@@ -78,7 +88,7 @@ function nextGop(test) {
 }
 
 function net() {
-  if (video || noRange) return;
+  if (!src || video || noRange || !live) return;
   const c = reduce ? gops.length - 1 : centreGop();
   // место, где стоит зритель, ещё не скачано: дальние загрузки снимаем и отдаём ему весь канал
   const urgent = !gopNet[c] || (gopNet[c] === 1 && netLive > 1 && !gopBuf[c]);
@@ -223,6 +233,7 @@ function draw(p) {
   } else {
     i = nearest(want);
     if (i >= 0 && (i !== shownIdx || dirty)) ctx.drawImage(cache.get(i), 0, 0);
+    else if (i < 0 && poster && dirty) ctx.drawImage(poster, rect.x, rect.y, rect.w, rect.h);
   }
   if (i >= 0) shownIdx = i;
   dirty = false;
