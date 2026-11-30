@@ -14,7 +14,10 @@ const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const STAGE_START = [0, 0.12, 0.47, 0.8];
 const EASE_MS = 40;            // постоянная времени догона прокрутки
 // потолок распакованных кадров в памяти: больше там, где браузер говорит, что памяти много
-const CACHE_BYTES = (navigator.deviceMemory || 0) >= 8 ? 720e6 : 360e6;
+const phone = innerWidth < 700;
+const CACHE_BYTES = phone ? 120e6 : (navigator.deviceMemory || 0) >= 8 ? 320e6 : 180e6;
+// сколько кусков (GOP) качаем вперёд по ходу прокрутки и назад: весь файл сразу не тянем
+const NET_AHEAD = phone ? 6 : 8, NET_BEHIND = 3;
 const NET_PARALLEL = 2;
 const forceVideo = /[?&]video\b/.test(location.search) || !('VideoDecoder' in window);
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
@@ -32,22 +35,30 @@ let live = false, poster = null, rangeRetry = false;
 
 // папка с кадрами задаётся у блока: на сайте assets/process/, на прототипе свой путь
 const BASE = root.dataset.base || '';
-fetch(BASE + 'frames/frames.json?v=6').then((r) => r.json()).then((d) => {
+// ничего не качаем, пока не загрузилась страница и зритель не подошёл к блоку
+function boot() {
+  if (data !== undefined) return;
+  data = null;
+  fetch(BASE + 'frames/frames.json?v=6').then((r) => r.json()).then((d) => {
   for (const k of ['desk', 'mob']) {
     const s = d[k]; if (!s) continue;
     if (s.poster) s.poster = BASE + s.poster;
     for (const f of [...(s.src || []), s.prev]) if (f) f.file = BASE + f.file;
   }
   data = d; useSet(pickSet());
-  resize(); pvStart();
-});
+  resize(); pvStart(); net(); pump();
+  });
+}
 // телефон стоя: свой вертикальный ролик, снятый под узкий экран; повернули телефон — меняем ролик
 const pickSet = () => (data.mob && pin.clientWidth / pin.clientHeight < 0.75 ? data.mob : data.desk);
 function useSet(s) {
   set = s; poster = null;
   if (s.poster) { const im = new Image(); im.decoding = 'async'; im.onload = () => { if (set === s) { poster = im; dirty = true; request(); } }; im.src = s.poster; }
 }
-new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting) && !live) { live = true; pvStart(); net(); pump(); } }, { rootMargin: '150% 0px' }).observe(root);
+let pageReady = document.readyState === 'complete', near = false;
+const wake = () => { if (pageReady && near && !live) { live = true; boot(); } };
+if (!pageReady) addEventListener('load', () => { pageReady = true; wake(); }, { once: true });
+new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { near = true; wake(); } }, { rootMargin: '0px 0px 30% 0px' }).observe(root);
 // медленная сеть или экономия трафика: файл полегче
 const slowNet = (() => { const c = navigator.connection; return !!c && (c.saveData || /(^|-)2g$/.test(c.effectiveType || '')); })();
 
@@ -118,7 +129,7 @@ function pickSrc() {
   const dpr = Math.min(devicePixelRatio || 1, 2);
   // сколько пикселей кадра по ширине нужно, чтобы закрыть экран один к одному
   let need = Math.max(vw, vh * set.w / set.h) * dpr;
-  if (vw < 700) need = Math.min(need, 1600);
+  if (vw < 700) need = Math.min(need, 1280);
   if (slowNet) need = Math.min(need, 1280);
   // файл 2560 нужен, только если экран действительно шире 1600 точек кадра
   if (need <= 1700) need = Math.min(need, 1600);
@@ -173,7 +184,7 @@ function net() {
   if (urgent) gopCtl.forEach((ctl, k) => { if (ctl && Math.abs(k - c) > 1) ctl.abort(); });
   // пока нет первого кадра, качаем только один кусок; пока идёт черновой поток, остальное ждёт его
   while (netLive < (first ? 1 : pv.state === 1 ? 0 : NET_PARALLEL)) {
-    const i = nextGop((k) => !gopNet[k]);
+    const i = nextGop((k) => !gopNet[k] && (k - c) * dir >= -NET_BEHIND && (k - c) * dir <= NET_AHEAD);
     if (i < 0) return;
     const g = gops[i], e = epoch, ctl = new AbortController();
     gopNet[i] = 1; gopCtl[i] = ctl; netLive++;
