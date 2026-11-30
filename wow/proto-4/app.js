@@ -30,11 +30,23 @@ let video = null, gen = 0;
 // качать начинаем, когда блок близко: до этого канал нужен первому экрану сайта
 let live = false, poster = null, rangeRetry = false;
 
-fetch('frames/frames.json?v=4').then((r) => r.json()).then((d) => {
-  data = d; set = d.desk;
-  if (set.poster) { const im = new Image(); im.decoding = 'async'; im.onload = () => { poster = im; dirty = true; request(); }; im.src = set.poster; }
+// папка с кадрами задаётся у блока: на сайте assets/process/, на прототипе свой путь
+const BASE = root.dataset.base || '';
+fetch(BASE + 'frames/frames.json?v=6').then((r) => r.json()).then((d) => {
+  for (const k of ['desk', 'mob']) {
+    const s = d[k]; if (!s) continue;
+    if (s.poster) s.poster = BASE + s.poster;
+    for (const f of [...(s.src || []), s.prev]) if (f) f.file = BASE + f.file;
+  }
+  data = d; useSet(pickSet());
   resize(); pvStart();
 });
+// телефон стоя: свой вертикальный ролик, снятый под узкий экран; повернули телефон — меняем ролик
+const pickSet = () => (data.mob && pin.clientWidth / pin.clientHeight < 0.75 ? data.mob : data.desk);
+function useSet(s) {
+  set = s; poster = null;
+  if (s.poster) { const im = new Image(); im.decoding = 'async'; im.onload = () => { if (set === s) { poster = im; dirty = true; request(); } }; im.src = s.poster; }
+}
 new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting) && !live) { live = true; pvStart(); net(); pump(); } }, { rootMargin: '150% 0px' }).observe(root);
 // медленная сеть или экономия трафика: файл полегче
 const slowNet = (() => { const c = navigator.connection; return !!c && (c.saveData || /(^|-)2g$/.test(c.effectiveType || '')); })();
@@ -42,11 +54,17 @@ const slowNet = (() => { const c = navigator.connection; return !!c && (c.saveDa
 /* ---------- черновой поток ---------- */
 // маленький файл качается целиком первым и закрывает места, куда чёткие кадры ещё не дошли: картинка не замирает на медленной сети
 const PV_REACH = 3;            // сколько GOP чернового потока держим распакованными по каждую сторону
-const pv = { s: null, buf: null, dec: null, bmp: new Map(), done: new Set(), job: -1, state: 0 };
+const pv = { s: null, buf: null, dec: null, bmp: new Map(), done: new Set(), job: -1, state: 0, ep: 0 };
+function pvReset() {
+  if (pv.dec && pv.dec.state !== 'closed') pv.dec.close();
+  pv.bmp.forEach((b) => b.close());
+  Object.assign(pv, { s: null, buf: null, dec: null, bmp: new Map(), done: new Set(), job: -1, state: 0, ep: pv.ep + 1 });
+}
 function pvStart() {
   if (pv.state || !set || !live || forceVideo) return;
   if (!set.prev) { pv.state = -1; return; }
   pv.state = 1; pv.s = set.prev;
+  const ep = pv.ep;
   const s = pv.s;
   const cfg = { codec: s.codec, codedWidth: s.w, codedHeight: s.h, description: Uint8Array.from(atob(s.desc), (c) => c.charCodeAt(0)), optimizeForLatency: true };
   VideoDecoder.isConfigSupported(cfg)
@@ -56,7 +74,7 @@ function pvStart() {
       pv.dec.configure(cfg);
       return fetch(s.file).then((r) => r.arrayBuffer());
     })
-    .then((b) => { pv.buf = b; pv.state = 2; pvPump(); }, () => { pv.state = -1; })
+    .then((b) => { if (ep === pv.ep) { pv.buf = b; pv.state = 2; pvPump(); } }, () => { if (ep === pv.ep) pv.state = -1; })
     .finally(() => net());
 }
 function pvPump() {
@@ -73,12 +91,13 @@ function pvPump() {
   pv.job = i; pv.done.add(i);
   const a = i * s.gop, z = Math.min(s.size.length, a + s.gop);
   for (let k = a; k < z; k++) pv.dec.decode(new EncodedVideoChunk({ type: k === a ? 'key' : 'delta', timestamp: k * 1000, data: new Uint8Array(pv.buf, s.off[k], s.size[k]) }));
-  pv.dec.flush().catch(() => {}).finally(() => { pv.job = -1; pvPump(); });
+  const ep = pv.ep;
+  pv.dec.flush().catch(() => {}).finally(() => { if (ep === pv.ep) { pv.job = -1; pvPump(); } });
 }
 function pvFrame(f) {
   const k = Math.round(f.timestamp / 1000);
   createImageBitmap(f).then((b) => {
-    if (!pv.done.has(Math.floor(k / pv.s.gop))) { b.close(); return; }
+    if (!pv.s || !pv.done.has(Math.floor(k / pv.s.gop))) { b.close(); return; }
     const o = pv.bmp.get(k); if (o) o.close();
     pv.bmp.set(k, b); dirty = true; request();
   }, () => {});
@@ -260,6 +279,9 @@ function place() {
 function resize() {
   if (!data) return;
   vw = pin.clientWidth; vh = pin.clientHeight;
+  labelEls.forEach((el) => { el._tw = 0; });
+  const ns = pickSet();
+  if (ns !== set) { useSet(ns); pvReset(); pvStart(); }
   const s = pickSrc();
   // холст в пикселях экрана, но не плотнее самого кадра
   const k = Math.max(1, Math.min(Math.min(devicePixelRatio || 1, 2), Math.min(s.w / vw, s.h / vh)));
@@ -316,16 +338,27 @@ function draw(p) {
     if (on) {
       const x = (r.x + L[i][0] * r.w) * sx, y = (r.y + L[i][1] * r.h) * sy;
       el.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`;
-      el.classList.toggle('on', x > 16 && x < vw - 140 && y > 72 && y < vh - 16);
+      // подпись не влезает справа: ставим её слева от линии
+      const tw = el._tw || (el._tw = el.firstElementChild.offsetWidth);
+      const flip = x + 12 + tw > vw - 16;
+      el.classList.toggle('flip', flip);
+      el.classList.toggle('on', x > 16 && x < vw - 16 && y > 72 && y < vh - 16 && (!flip || x - 12 - tw > 16));
     } else el.classList.remove('on');
   }
   return i === want;
 }
 
 let stageNow = -1;
+const stageFill = [];
 function stages(p) {
   let s = 0;
   for (let i = 0; i < STAGE_START.length; i++) if (p >= STAGE_START[i]) s = i;
+  // заполнение полоски каждого этапа: на телефоне этапы показаны полосками
+  stageEls.forEach((el, i) => {
+    const a = STAGE_START[i], b = STAGE_START[i + 1] || 1;
+    const f = Math.round(clamp01((p - a) / (b - a)) * 500) / 500;
+    if (stageFill[i] !== f) { stageFill[i] = f; el.style.setProperty('--f', f); }
+  });
   if (s === stageNow) return;
   stageNow = s;
   stageEls.forEach((el, i) => { el.classList.toggle('on', i === s); el.classList.toggle('done', i < s); });

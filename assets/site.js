@@ -13,7 +13,13 @@
 (function () {
   var h = document.querySelector('.hdr');
   if (!h || !document.querySelector('.hero')) return;
-  function upd() { h.classList.toggle('is-over', scrollY < 4); }
+  // над тёмной сценой блока Process шапка тоже прозрачная с белым текстом
+  var dark = [].slice.call(document.querySelectorAll('.wow'));
+  function upd() {
+    var over = scrollY < 4;
+    for (var i = 0; i < dark.length && !over; i++) { var r = dark[i].getBoundingClientRect(); over = r.top <= 0 && r.bottom >= 64; }
+    h.classList.toggle('is-over', over);
+  }
   addEventListener('scroll', upd, { passive: true }); upd();
 })();
 
@@ -175,4 +181,15 @@
   }
   if (location.hash.length > 1) addEventListener('load', function () { place(); setTimeout(place, 500); });
   addEventListener('popstate', function () { touched = false; place(); });
+})();
+
+// заявка на телефоне: необязательные поля по кнопке, чтобы форма входила в экран
+(function () {
+  var b = document.getElementById('lfMoreBtn'), m = document.getElementById('lfMore');
+  if (!b || !m) return;
+  b.addEventListener('click', function () {
+    var on = !m.classList.contains('open');
+    m.classList.toggle('open', on); b.setAttribute('aria-expanded', on ? 'true' : 'false');
+    if (on) { var f = m.querySelector('select,input'); if (f) f.focus({ preventScroll: true }); }
+  });
 })();

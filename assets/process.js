@@ -1,0 +1,414 @@
+// Сцена из готовых кадров: прокрутка выбирает кадр.
+// Кадры лежат одним mp4 с коротким GOP. Файл качается кусками по GOP (Range), ближние к текущему месту первыми,
+// распаковка идёт через VideoDecoder, готовыми держим только несколько GOP вокруг текущего кадра.
+// Где VideoDecoder нет, тот же файл крутит обычный <video> перемоткой.
+const root = document.getElementById('wow') || document.querySelector('.wow');
+const pin = root.querySelector('.wow-pin');
+const canvas = document.getElementById('wow-canvas');
+const ctx = canvas.getContext('2d', { alpha: false });
+ctx.imageSmoothingQuality = 'high';
+const stageEls = [...document.querySelectorAll('#wow-stages li')];
+const labelEls = [...document.querySelectorAll('#wow-labels .lbl')];
+const LABEL_OFF = 0.92;
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const STAGE_START = [0, 0.12, 0.47, 0.8];
+const EASE_MS = 40;            // постоянная времени догона прокрутки
+// потолок распакованных кадров в памяти: больше там, где браузер говорит, что памяти много
+const CACHE_BYTES = (navigator.deviceMemory || 0) >= 8 ? 720e6 : 360e6;
+const NET_PARALLEL = 2;
+const forceVideo = /[?&]video\b/.test(location.search) || !('VideoDecoder' in window);
+const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
+
+let data, set, src = null, epoch = 0;
+let vw = 1, vh = 1, cur = 0, goal = 0, raf = 0, lastT = 0, dir = 1;
+let shownIdx = -1, shownP = -1, rect = null, dirty = true, shownKey = '';
+
+// состояние загрузки и распаковки по GOP
+let gops = [], gopBuf = [], gopNet = [], gopCtl = [], netLive = 0, noRange = false, first = true;
+let decoder = null, job = -1, cache = new Map(), gopDone = [], maxFrames = 24, crop = null, cropKey = '';
+let video = null, gen = 0;
+// качать начинаем, когда блок близко: до этого канал нужен первому экрану сайта
+let live = false, poster = null, rangeRetry = false;
+
+// папка с кадрами задаётся у блока: на сайте assets/process/, на прототипе свой путь
+const BASE = root.dataset.base || '';
+fetch(BASE + 'frames/frames.json?v=6').then((r) => r.json()).then((d) => {
+  for (const k of ['desk', 'mob']) {
+    const s = d[k]; if (!s) continue;
+    if (s.poster) s.poster = BASE + s.poster;
+    for (const f of [...(s.src || []), s.prev]) if (f) f.file = BASE + f.file;
+  }
+  data = d; useSet(pickSet());
+  resize(); pvStart();
+});
+// телефон стоя: свой вертикальный ролик, снятый под узкий экран; повернули телефон — меняем ролик
+const pickSet = () => (data.mob && pin.clientWidth / pin.clientHeight < 0.75 ? data.mob : data.desk);
+function useSet(s) {
+  set = s; poster = null;
+  if (s.poster) { const im = new Image(); im.decoding = 'async'; im.onload = () => { if (set === s) { poster = im; dirty = true; request(); } }; im.src = s.poster; }
+}
+new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting) && !live) { live = true; pvStart(); net(); pump(); } }, { rootMargin: '150% 0px' }).observe(root);
+// медленная сеть или экономия трафика: файл полегче
+const slowNet = (() => { const c = navigator.connection; return !!c && (c.saveData || /(^|-)2g$/.test(c.effectiveType || '')); })();
+
+/* ---------- черновой поток ---------- */
+// маленький файл качается целиком первым и закрывает места, куда чёткие кадры ещё не дошли: картинка не замирает на медленной сети
+const PV_REACH = 3;            // сколько GOP чернового потока держим распакованными по каждую сторону
+const pv = { s: null, buf: null, dec: null, bmp: new Map(), done: new Set(), job: -1, state: 0, ep: 0 };
+function pvReset() {
+  if (pv.dec && pv.dec.state !== 'closed') pv.dec.close();
+  pv.bmp.forEach((b) => b.close());
+  Object.assign(pv, { s: null, buf: null, dec: null, bmp: new Map(), done: new Set(), job: -1, state: 0, ep: pv.ep + 1 });
+}
+function pvStart() {
+  if (pv.state || !set || !live || forceVideo) return;
+  if (!set.prev) { pv.state = -1; return; }
+  pv.state = 1; pv.s = set.prev;
+  const ep = pv.ep;
+  const s = pv.s;
+  const cfg = { codec: s.codec, codedWidth: s.w, codedHeight: s.h, description: Uint8Array.from(atob(s.desc), (c) => c.charCodeAt(0)), optimizeForLatency: true };
+  VideoDecoder.isConfigSupported(cfg)
+    .then((r) => {
+      if (!r.supported) throw 0;
+      pv.dec = new VideoDecoder({ output: pvFrame, error: () => { pv.dec = null; } });
+      pv.dec.configure(cfg);
+      return fetch(s.file).then((r) => r.arrayBuffer());
+    })
+    .then((b) => { if (ep === pv.ep) { pv.buf = b; pv.state = 2; pvPump(); } }, () => { if (ep === pv.ep) pv.state = -1; })
+    .finally(() => net());
+}
+function pvPump() {
+  if (!pv.dec || !pv.buf || pv.job >= 0 || !set) return;
+  const s = pv.s, G = Math.ceil(s.size.length / s.gop);
+  const c = Math.min(G - 1, Math.floor(Math.round(cur * (set.n - 1)) / s.gop));
+  let i = -1;
+  for (let d = 0; d <= PV_REACH && i < 0; d++) for (const k of d ? [c + d * dir, c - d * dir] : [c]) if (k >= 0 && k < G && !pv.done.has(k)) { i = k; break; }
+  if (i < 0) return;
+  for (const k of [...pv.done]) if (Math.abs(k - c) > PV_REACH) {
+    pv.done.delete(k);
+    for (let f = k * s.gop; f < Math.min(s.size.length, (k + 1) * s.gop); f++) { const b = pv.bmp.get(f); if (b) { b.close(); pv.bmp.delete(f); } }
+  }
+  pv.job = i; pv.done.add(i);
+  const a = i * s.gop, z = Math.min(s.size.length, a + s.gop);
+  for (let k = a; k < z; k++) pv.dec.decode(new EncodedVideoChunk({ type: k === a ? 'key' : 'delta', timestamp: k * 1000, data: new Uint8Array(pv.buf, s.off[k], s.size[k]) }));
+  const ep = pv.ep;
+  pv.dec.flush().catch(() => {}).finally(() => { if (ep === pv.ep) { pv.job = -1; pvPump(); } });
+}
+function pvFrame(f) {
+  const k = Math.round(f.timestamp / 1000);
+  createImageBitmap(f).then((b) => {
+    if (!pv.s || !pv.done.has(Math.floor(k / pv.s.gop))) { b.close(); return; }
+    const o = pv.bmp.get(k); if (o) o.close();
+    pv.bmp.set(k, b); dirty = true; request();
+  }, () => {});
+  f.close();
+}
+// ближайший черновой кадр, который ближе к нужному, чем чёткий
+function pvNearest(want, hi) {
+  const lim = hi < 0 ? set.n : Math.abs(hi - want);
+  for (let d = 0; d < lim; d++) {
+    if (pv.bmp.has(want - d * dir)) return want - d * dir;
+    if (pv.bmp.has(want + d * dir)) return want + d * dir;
+  }
+  return -1;
+}
+
+/* ---------- выбор файла под экран ---------- */
+function pickSrc() {
+  const dpr = Math.min(devicePixelRatio || 1, 2);
+  // сколько пикселей кадра по ширине нужно, чтобы закрыть экран один к одному
+  let need = Math.max(vw, vh * set.w / set.h) * dpr;
+  if (vw < 700) need = Math.min(need, 1600);
+  if (slowNet) need = Math.min(need, 1280);
+  // файл 2560 нужен, только если экран действительно шире 1600 точек кадра
+  if (need <= 1700) need = Math.min(need, 1600);
+  const list = set.src;
+  return list.find((s) => s.w >= need * 0.9) || list[list.length - 1];
+}
+
+function open(s) {
+  epoch++;
+  src = s;
+  cache.forEach((b) => b.close()); cache = new Map();
+  if (decoder && decoder.state !== 'closed') decoder.close();
+  decoder = null; job = -1;
+  const g = s.gop, n = s.size.length;
+  gops = [];
+  for (let a = 0; a < n; a += g) {
+    const b = Math.min(n, a + g) - 1;
+    gops.push({ a, b, from: s.off[a], to: s.off[b] + s.size[b] });
+  }
+  gopBuf = new Array(gops.length).fill(null); gopNet = new Array(gops.length).fill(0); gopDone = new Array(gops.length).fill(false); gopCtl = new Array(gops.length).fill(null);
+  netLive = 0; first = true; shownIdx = -1; dirty = true;
+  if (forceVideo) return openVideo();
+  if (video) { video.remove(); video = null; }
+  const cfg = { codec: s.codec, codedWidth: s.w, codedHeight: s.h, description: Uint8Array.from(atob(s.desc), (c) => c.charCodeAt(0)), optimizeForLatency: true };
+  const e = epoch;
+  VideoDecoder.isConfigSupported(cfg).then((r) => {
+    if (e !== epoch) return;
+    if (!r.supported) return openVideo();
+    decoder = new VideoDecoder({ output: (f) => onFrame(f, e), error: () => { if (e === epoch) openVideo(); } });
+    decoder.configure(cfg);
+    net(); pump();
+  }, () => e === epoch && openVideo());
+}
+
+/* ---------- сеть: куски по GOP, ближние к текущему кадру первыми ---------- */
+const centreGop = () => Math.min(gops.length - 1, Math.floor(Math.round(cur * (set.n - 1)) / src.gop));
+
+function nextGop(test) {
+  const c = reduce ? gops.length - 1 : centreGop();
+  for (let d = 0; d < gops.length; d++) {
+    for (const i of d ? [c + d * dir, c - d * dir] : [c]) if (i >= 0 && i < gops.length && test(i)) return i;
+    if (reduce) break;
+  }
+  return -1;
+}
+
+function net() {
+  if (!src || video || noRange || !live) return;
+  const c = reduce ? gops.length - 1 : centreGop();
+  // место, где стоит зритель, ещё не скачано: дальние загрузки снимаем и отдаём ему весь канал
+  const urgent = !gopNet[c] || (gopNet[c] === 1 && netLive > 1 && !gopBuf[c]);
+  if (urgent) gopCtl.forEach((ctl, k) => { if (ctl && Math.abs(k - c) > 1) ctl.abort(); });
+  // пока нет первого кадра, качаем только один кусок; пока идёт черновой поток, остальное ждёт его
+  while (netLive < (first ? 1 : pv.state === 1 ? 0 : NET_PARALLEL)) {
+    const i = nextGop((k) => !gopNet[k]);
+    if (i < 0) return;
+    const g = gops[i], e = epoch, ctl = new AbortController();
+    gopNet[i] = 1; gopCtl[i] = ctl; netLive++;
+    fetch(src.file, { headers: { Range: `bytes=${g.from}-${g.to - 1}` }, signal: ctl.signal }).then((r) => {
+      if (r.status === 206) return r.arrayBuffer().then((b) => { if (e === epoch) { gopBuf[i] = b; gopNet[i] = 2; first = false; } });
+      if (e !== epoch || noRange) return;
+      // холодный кэш CDN иногда отвечает на первый запрос куска целым файлом: обрываем и просим кусок ещё раз
+      if (!rangeRetry) { rangeRetry = true; ctl.abort(); gopNet[i] = 0; return; }
+      // сервер без Range отдал файл целиком: режем его сами
+      noRange = true;
+      return r.arrayBuffer().then((b) => {
+        if (e !== epoch) return;
+        gops.forEach((q, k) => { gopBuf[k] = b.slice(q.from, q.to); gopNet[k] = 2; });
+      });
+    }).catch(() => { if (e === epoch && gopNet[i] === 1) gopNet[i] = 0; }).finally(() => {
+      if (e !== epoch) return;
+      gopCtl[i] = null; netLive--; net(); pump();
+    });
+  }
+}
+
+/* ---------- распаковка: один GOP за раз, всегда самый нужный на этот момент ---------- */
+function pump() {
+  if (!decoder || job >= 0) return;
+  const c = reduce ? gops.length - 1 : centreGop();
+  const keep = Math.max(2, Math.floor(maxFrames / src.gop));
+  // распаковываем только то, что влезает целиком, иначе группы кадров выталкивают друг друга по кругу
+  const reach = (keep - 1) >> 1;
+  const i = nextGop((k) => gopBuf[k] && !gopDone[k] && Math.abs(k - c) <= reach);
+  if (i < 0) return;
+  // лишние GOP выбрасываем, начиная с самых дальних
+  const have = gopDone.map((v, k) => (v ? k : -1)).filter((k) => k >= 0).sort((x, y) => Math.abs(y - c) - Math.abs(x - c));
+  while (have.length >= keep) drop(have.shift());
+  job = i; gopDone[i] = true;
+  const g = gops[i], buf = gopBuf[i], e = epoch;
+  for (let k = g.a; k <= g.b; k++) {
+    const at = src.off[k] - g.from;
+    decoder.decode(new EncodedVideoChunk({ type: k === g.a ? 'key' : 'delta', timestamp: k * 1000, data: new Uint8Array(buf, at, src.size[k]) }));
+  }
+  decoder.flush().catch(() => {}).finally(() => { if (e === epoch) { job = -1; pump(); } });
+}
+
+function drop(i) {
+  gopDone[i] = false;
+  for (let k = gops[i].a; k <= gops[i].b; k++) { const b = cache.get(k); if (b) { b.close(); cache.delete(k); } }
+}
+
+function onFrame(f, e) {
+  const k = Math.round(f.timestamp / 1000), g0 = gen;
+  // в память кладём только видимую часть кадра и сразу в размере холста: показ потом идёт без масштабирования
+  createImageBitmap(f, crop[0], crop[1], crop[2], crop[3], { resizeWidth: canvas.width, resizeHeight: canvas.height, resizeQuality: 'high' }).then((b) => {
+    if (e !== epoch || g0 !== gen || !gopDone[Math.floor(k / src.gop)]) { b.close(); return; }
+    const old = cache.get(k); if (old) old.close();
+    cache.set(k, b); dirty = true; request();
+  }, () => {});
+  f.close();
+}
+
+function nearest(i) {
+  if (cache.has(i)) return i;
+  for (let d = 1; d < set.n; d++) {
+    if (cache.has(i - d * dir)) return i - d * dir;
+    if (cache.has(i + d * dir)) return i + d * dir;
+  }
+  return -1;
+}
+
+/* ---------- запасной путь: <video> и перемотка ---------- */
+function openVideo() {
+  if (decoder && decoder.state !== 'closed') decoder.close();
+  decoder = null;
+  if (!video) {
+    video = document.createElement('video');
+    video.muted = true; video.playsInline = true; video.preload = 'auto';
+    video.setAttribute('aria-hidden', 'true');
+    video.className = 'wow-canvas';
+    video.style.cssText = 'inset:auto;left:0;top:0;transform-origin:0 0;object-fit:fill';
+    canvas.after(video);
+    video.addEventListener('seeked', () => { dirty = true; request(); });
+    video.addEventListener('loadeddata', () => { dirty = true; request(); });
+  }
+  video.src = src.file;
+  place();
+}
+
+/* ---------- геометрия ---------- */
+// cover в координатах холста, фокус держит дом в кадре на любой пропорции
+function cover(cw, ch) {
+  const s = Math.max(cw / set.w, ch / set.h);
+  const w = set.w * s, h = set.h * s;
+  const x = Math.min(0, Math.max(cw - w, cw / 2 - set.focus[0] * w));
+  const y = Math.min(0, Math.max(ch - h, ch / 2 - set.focus[1] * h));
+  return { x, y, w, h };
+}
+
+function place() {
+  if (!video) return;
+  const r = cover(vw, vh);
+  video.style.width = r.w + 'px'; video.style.height = r.h + 'px';
+  video.style.transform = `translate(${r.x}px,${r.y}px)`;
+}
+
+function resize() {
+  if (!data) return;
+  vw = pin.clientWidth; vh = pin.clientHeight;
+  labelEls.forEach((el) => { el._tw = 0; });
+  const ns = pickSet();
+  if (ns !== set) { useSet(ns); pvReset(); pvStart(); }
+  const s = pickSrc();
+  // холст в пикселях экрана, но не плотнее самого кадра
+  const k = Math.max(1, Math.min(Math.min(devicePixelRatio || 1, 2), Math.min(s.w / vw, s.h / vh)));
+  canvas.width = Math.round(vw * k); canvas.height = Math.round(vh * k);
+  ctx.imageSmoothingQuality = 'high';
+  rect = cover(canvas.width, canvas.height);
+  // видимая часть кадра в пикселях файла
+  const f = s.w / rect.w;
+  crop = [Math.round(-rect.x * f), Math.round(-rect.y * f), Math.round(canvas.width * f), Math.round(canvas.height * f)];
+  const key = s.file + crop + canvas.width + 'x' + canvas.height;
+  const changed = key !== cropKey;
+  cropKey = key;
+  maxFrames = Math.max(2 * s.gop, Math.floor(CACHE_BYTES / (canvas.width * canvas.height * 4)));
+  goal = readScroll(); cur = goal;
+  if (s !== src) open(s);
+  else if (changed) {
+    // тот же файл, другой размер холста: скачанное остаётся, распакованное пересобираем
+    gen++; cache.forEach((b) => b.close()); cache = new Map(); gopDone.fill(false); shownIdx = -1; pump();
+  }
+  place();
+  dirty = true; request();
+}
+
+/* ---------- показ ---------- */
+function draw(p) {
+  const want = Math.round(p * (set.n - 1));
+  let i = -1;
+  if (video) {
+    if (video.readyState >= 2) {
+      const fps = src.fps, t = (want + 0.5) / fps;
+      if (!video.seeking && Math.abs(video.currentTime - t) > 0.4 / fps) video.currentTime = t;
+      i = Math.min(set.n - 1, Math.max(0, Math.floor(video.currentTime * fps)));
+    }
+  } else {
+    const h = nearest(want);
+    // чёткий кадр рядом с нужным: он; иначе черновой, если он ближе; иначе заставка
+    const q = h >= 0 && Math.abs(h - want) <= 1 ? -1 : pvNearest(want, h);
+    if (q >= 0) {
+      i = q;
+      if ('p' + q !== shownKey || dirty) { ctx.drawImage(pv.bmp.get(q), rect.x, rect.y, rect.w, rect.h); shownKey = 'p' + q; }
+    } else if (h >= 0) {
+      i = h;
+      if ('h' + h !== shownKey || dirty) { ctx.drawImage(cache.get(h), 0, 0); shownKey = 'h' + h; }
+    } else if (poster && dirty) ctx.drawImage(poster, rect.x, rect.y, rect.w, rect.h);
+  }
+  if (i >= 0) shownIdx = i;
+  dirty = false;
+  // подписи идут по координатам того кадра, который сейчас на экране, пока разрез открыт
+  const sx = vw / (video ? vw : canvas.width), sy = vh / (video ? vh : canvas.height);
+  const r = video ? cover(vw, vh) : rect;
+  for (const el of labelEls) {
+    const L = set.labels && set.labels[el.dataset.k];
+    const on = !!L && i >= 0 && p >= data.at[el.dataset.k] && p < LABEL_OFF;
+    if (on) {
+      const x = (r.x + L[i][0] * r.w) * sx, y = (r.y + L[i][1] * r.h) * sy;
+      el.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`;
+      // подпись не влезает справа: ставим её слева от линии
+      const tw = el._tw || (el._tw = el.firstElementChild.offsetWidth);
+      const flip = x + 12 + tw > vw - 16;
+      el.classList.toggle('flip', flip);
+      el.classList.toggle('on', x > 16 && x < vw - 16 && y > 72 && y < vh - 16 && (!flip || x - 12 - tw > 16));
+    } else el.classList.remove('on');
+  }
+  return i === want;
+}
+
+let stageNow = -1;
+const stageFill = [];
+function stages(p) {
+  let s = 0;
+  for (let i = 0; i < STAGE_START.length; i++) if (p >= STAGE_START[i]) s = i;
+  // заполнение полоски каждого этапа: на телефоне этапы показаны полосками
+  stageEls.forEach((el, i) => {
+    const a = STAGE_START[i], b = STAGE_START[i + 1] || 1;
+    const f = Math.round(clamp01((p - a) / (b - a)) * 500) / 500;
+    if (stageFill[i] !== f) { stageFill[i] = f; el.style.setProperty('--f', f); }
+  });
+  if (s === stageNow) return;
+  stageNow = s;
+  stageEls.forEach((el, i) => { el.classList.toggle('on', i === s); el.classList.toggle('done', i < s); });
+}
+
+function readScroll() {
+  if (reduce) return 1;
+  const r = root.getBoundingClientRect();
+  const span = r.height - vh;
+  return span > 0 ? clamp01(-r.top / span) : 0;
+}
+function request() { if (!raf) raf = requestAnimationFrame(frame); }
+function frame(t) {
+  raf = 0;
+  if (!src) return;
+  const dt = Math.min(100, lastT ? t - lastT : 16.7); lastT = t;
+  if (cur !== goal) {
+    dir = goal > cur ? 1 : -1;
+    cur += (goal - cur) * (1 - Math.exp(-dt / EASE_MS));
+    if (Math.abs(goal - cur) < 0.0002) cur = goal;
+  }
+  const exact = (cur !== shownP || dirty || video) ? draw(cur) : true;
+  shownP = cur; stages(cur);
+  if (stat) stat(t, dt);
+  net(); pump(); pvPump();
+  if (cur !== goal || (video && !exact)) request(); else lastT = 0;
+}
+
+if (!reduce) addEventListener('scroll', () => { goal = readScroll(); request(); }, { passive: true });
+let lastW = innerWidth;
+addEventListener('resize', () => {
+  // высота сцены зависит от --vh, а она меняется только вместе с шириной
+  if (innerWidth === lastW && pin.clientHeight === vh) return;
+  lastW = innerWidth; resize();
+});
+
+// замеры: время кадра и отставание показанного кадра от целевого
+let stat = null;
+window.__wow = {
+  progress: () => cur, shown: () => shownIdx, mode: () => (video ? 'video' : decoder ? 'webcodecs' : 'none'),
+  src: () => src && src.file, canvas: () => [canvas.width, canvas.height],
+  total: () => (set ? set.n : 0),
+  loaded: () => gopNet.filter((v) => v === 2).length + '/' + gops.length,
+  loadedAll: () => gops.length > 0 && gopNet.every((v) => v === 2),
+  cached: () => cache.size,
+  hiShown: () => shownKey[0] === 'h',
+  record: (on) => {
+    if (!on) { const r = stat && stat.log; stat = null; return r; }
+    const log = [];
+    stat = (t, dt) => log.push([Math.round(t), +dt.toFixed(1), Math.round(goal * (set.n - 1)), Math.round(cur * (set.n - 1)), shownIdx, shownKey[0] || '-']);
+    stat.log = log;
+  },
+};
