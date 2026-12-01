@@ -15,10 +15,11 @@ const STAGE_START = [0, 0.12, 0.47, 0.8];
 const EASE_MS = 40;            // постоянная времени догона прокрутки
 // потолок распакованных кадров в памяти: больше там, где браузер говорит, что памяти много
 const phone = innerWidth < 700;
-const CACHE_BYTES = phone ? 120e6 : (navigator.deviceMemory || 0) >= 8 ? 320e6 : 180e6;
-// сколько кусков (GOP) качаем вперёд по ходу прокрутки и назад: весь файл сразу не тянем
-const NET_AHEAD = phone ? 6 : 8, NET_BEHIND = 3;
+const CACHE_BYTES = phone ? 240e6 : (navigator.deviceMemory || 0) >= 8 ? 320e6 : 200e6;
+// пока зритель не у блока, ролик качается одним потоком в фоне, у блока двумя
 const NET_PARALLEL = 2;
+// черновой кадр показываем, только если чёткого нет ближе этого числа кадров: иначе картинка мигает мылом
+const PV_GAP = 8;
 const forceVideo = /[?&]video\b/.test(location.search) || !('VideoDecoder' in window);
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 
@@ -39,7 +40,7 @@ const BASE = root.dataset.base || '';
 function boot() {
   if (data !== undefined) return;
   data = null;
-  fetch(BASE + 'frames/frames.json?v=7').then((r) => r.json()).then((d) => {
+  fetch(BASE + 'frames/frames.json?v=8').then((r) => r.json()).then((d) => {
   for (const k of ['desk', 'mob']) {
     const s = d[k]; if (!s) continue;
     if (s.poster) s.poster = BASE + s.poster;
@@ -56,9 +57,11 @@ function useSet(s) {
   if (s.poster) { const im = new Image(); im.decoding = 'async'; im.onload = () => { if (set === s) { poster = im; dirty = true; request(); } }; im.src = s.poster; }
 }
 let pageReady = document.readyState === 'complete', near = false;
-const wake = () => { if (pageReady && near && !live) { live = true; boot(); } };
-if (!pageReady) addEventListener('load', () => { pageReady = true; wake(); }, { once: true });
-new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { near = true; wake(); } }, { rootMargin: '0px 0px 30% 0px' }).observe(root);
+// ролик начинает качаться в фоне после загрузки страницы: к блоку он уже лежит целиком, без мыла и ожидания
+const wake = () => { if (!live) { live = true; boot(); } };
+const later = () => setTimeout(wake, near ? 0 : 1200);
+if (pageReady) later(); else addEventListener('load', () => { pageReady = true; later(); }, { once: true });
+new IntersectionObserver((es) => { near = es.some((e) => e.isIntersecting); if (near && pageReady) wake(); if (near) net(); }, { rootMargin: '0px 0px 50% 0px' }).observe(root);
 // медленная сеть или экономия трафика: файл полегче
 const slowNet = (() => { const c = navigator.connection; return !!c && (c.saveData || /(^|-)2g$/.test(c.effectiveType || '')); })();
 
@@ -183,8 +186,8 @@ function net() {
   const urgent = !gopNet[c] || (gopNet[c] === 1 && netLive > 1 && !gopBuf[c]);
   if (urgent) gopCtl.forEach((ctl, k) => { if (ctl && Math.abs(k - c) > 1) ctl.abort(); });
   // пока нет первого кадра, качаем только один кусок; пока идёт черновой поток, остальное ждёт его
-  while (netLive < (first ? 1 : pv.state === 1 ? 0 : NET_PARALLEL)) {
-    const i = nextGop((k) => !gopNet[k] && (k - c) * dir >= -NET_BEHIND && (k - c) * dir <= NET_AHEAD);
+  while (netLive < (first ? 1 : pv.state === 1 ? 0 : near ? NET_PARALLEL : 1)) {
+    const i = nextGop((k) => !gopNet[k]);
     if (i < 0) return;
     const g = gops[i], e = epoch, ctl = new AbortController();
     gopNet[i] = 1; gopCtl[i] = ctl; netLive++;
@@ -232,15 +235,25 @@ function drop(i) {
   for (let k = gops[i].a; k <= gops[i].b; k++) { const b = cache.get(k); if (b) { b.close(); cache.delete(k); } }
 }
 
+// кадр сразу в размер холста; если браузер не умеет обрезку с масштабом из VideoFrame (старый Safari), рисуем через холст
+let scratch = null, bmpOpts = true;
+function toBitmap(f) {
+  if (bmpOpts) return createImageBitmap(f, crop[0], crop[1], crop[2], crop[3], { resizeWidth: canvas.width, resizeHeight: canvas.height, resizeQuality: 'high' })
+    .catch(() => { bmpOpts = false; return toBitmap(f); });
+  if (!scratch) scratch = document.createElement('canvas');
+  scratch.width = canvas.width; scratch.height = canvas.height;
+  const sc = scratch.getContext('2d'); sc.imageSmoothingQuality = 'high';
+  sc.drawImage(f, crop[0], crop[1], crop[2], crop[3], 0, 0, canvas.width, canvas.height);
+  return createImageBitmap(scratch);
+}
 function onFrame(f, e) {
   const k = Math.round(f.timestamp / 1000), g0 = gen;
   // в память кладём только видимую часть кадра и сразу в размере холста: показ потом идёт без масштабирования
-  createImageBitmap(f, crop[0], crop[1], crop[2], crop[3], { resizeWidth: canvas.width, resizeHeight: canvas.height, resizeQuality: 'high' }).then((b) => {
+  toBitmap(f).then((b) => {
     if (e !== epoch || g0 !== gen || !gopDone[Math.floor(k / src.gop)]) { b.close(); return; }
     const old = cache.get(k); if (old) old.close();
     cache.set(k, b); dirty = true; request();
-  }, () => {});
-  f.close();
+  }, () => {}).finally(() => f.close());
 }
 
 function nearest(i) {
@@ -329,7 +342,7 @@ function draw(p) {
   } else {
     const h = nearest(want);
     // чёткий кадр рядом с нужным: он; иначе черновой, если он ближе; иначе заставка
-    const q = h >= 0 && Math.abs(h - want) <= 1 ? -1 : pvNearest(want, h);
+    const q = h >= 0 && Math.abs(h - want) <= PV_GAP ? -1 : pvNearest(want, h);
     if (q >= 0) {
       i = q;
       if ('p' + q !== shownKey || dirty) { ctx.drawImage(pv.bmp.get(q), rect.x, rect.y, rect.w, rect.h); shownKey = 'p' + q; }
