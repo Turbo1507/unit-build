@@ -2,7 +2,7 @@
 .wow{position:relative;height:calc(var(--vh)*520);margin-top:var(--sec);background:#1d2418;color:#fff}
 .wow-pin{position:sticky;top:0;height:calc(var(--vh)*100);overflow:hidden}
 .wow-canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-.wow-scrim{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(8,12,6,.5) 0,rgba(8,12,6,0) 160px),linear-gradient(90deg,rgba(8,12,6,.62) 0,rgba(8,12,6,.36) 30%,rgba(8,12,6,0) 52%)}
+.wow-scrim{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(8,12,6,.55) 0,rgba(8,12,6,0) 240px),linear-gradient(90deg,rgba(8,12,6,.72) 0,rgba(8,12,6,.45) 30%,rgba(8,12,6,0) 54%)}
 .wow-ui{position:absolute;inset:0;margin-inline:auto;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;padding:calc(64px + var(--grp)) 0 64px;pointer-events:none}
 .wow .h2{color:#fff;max-width:9em}
 
@@ -18,7 +18,10 @@
 
 /* этапы на компьютере: список, текущий белый; номер и название стоят на одной базовой линии */
 .wow-steps{display:grid;gap:24px}
-.wow-steps li{color:rgba(255,255,255,.5);transition:color .3s ease}
+.wow-steps{pointer-events:auto}
+.wow-steps li{color:rgba(255,255,255,.62);cursor:pointer;transition:color .3s ease}
+@media (hover:hover){.wow-steps li:hover{color:#fff}}
+.wow-steps li:focus-visible{outline:2px solid #fff;outline-offset:4px;border-radius:4px}
 .wow-steps .lab{display:flex;align-items:flex-end;gap:16px}
 .wow-steps .s{--fs:24px;--lh:28px;font-weight:500}
 .wow-steps .n{--fs:14px;--lh:18px;width:20px;font-variant-numeric:tabular-nums}
@@ -30,7 +33,7 @@
 @media (max-width:599px){
   .wow{height:calc(var(--vh)*420)}
   .wow-ui{padding:calc(64px + 24px) 0 32px}
-  .wow-scrim{background:linear-gradient(180deg,rgba(8,12,6,.62) 0,rgba(8,12,6,0) 28%,rgba(8,12,6,0) 70%,rgba(8,12,6,.66) 100%)}
+  .wow-scrim{background:linear-gradient(180deg,rgba(8,12,6,.72) 0,rgba(8,12,6,.3) 22%,rgba(8,12,6,0) 34%,rgba(8,12,6,0) 70%,rgba(8,12,6,.66) 100%)}
   .wow-steps{position:relative;width:100%;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding-top:calc(24px*.72 + 16px)}
   .wow-steps li{color:#fff}
   .wow-steps .bar{display:block;position:relative;height:3px;border-radius:2px;background:rgba(255,255,255,.3);overflow:hidden}
@@ -48,4 +51,22 @@
   .wow{height:auto}
   .wow-pin{position:relative}
   .wow-steps li,.wow .lbl,.wow-steps .lab{transition:none}
+}
+
+/* 02.12 подписи-чипы: тёмная полупрозрачная плашка, линия упирается в левый нижний угол чипа */
+.wow .lbl-t{left:-1px;bottom:64px;height:28px;display:flex;align-items:center;padding:.198em 10px 0;border-radius:6px;font-size:15px;line-height:16px;font-weight:500;background:rgba(8,12,6,.58);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);text-shadow:none}
+.wow .lbl.flip .lbl-t{left:auto;right:-1px}
+.wow .lbl::after{bottom:9px;height:55px}
+/* каркас закрыт стенами: полая точка и приглушённый чип — «внутри» */
+.wow .lbl.in::before{background:transparent;box-shadow:0 0 0 2px #fff,0 1px 8px rgba(0,0,0,.4)}
+.wow .lbl.in .lbl-t{background:rgba(8,12,6,.4);color:rgba(255,255,255,.85)}
+@media (max-width:599px){
+  .wow .lbl-t{bottom:52px;height:24px;font-size:13px;line-height:14px;padding:.198em 8px 0;left:-1px}
+  .wow .lbl.flip .lbl-t{left:auto;right:-1px}
+  .wow .lbl::after{height:43px}
+}
+/* iOS: панель Safari прячется — сцена берёт большую высоту экрана, подписи этапов остаются в видимой части */
+@supports (height:100lvh){
+  .wow-pin{height:100lvh}
+  .wow-ui{bottom:auto;height:100svh}
 }

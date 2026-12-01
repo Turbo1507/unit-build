@@ -12,6 +12,9 @@ const labelEls = [...document.querySelectorAll('#wow-labels .lbl')];
 const LABEL_OFF = 2;            // выноски держим до конца блока (Босс 30.11)
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const STAGE_START = [0, 0.12, 0.47, 0.8];
+// каждому этапу равная доля прокрутки: короткий по ролику «Design» не пролетает за один взмах
+const STAGE_U = [0, 0.25, 0.5, 0.75, 1];
+const toP = (u) => { for (let i = 0; i < 4; i++) if (u <= STAGE_U[i + 1]) return STAGE_START[i] + (u - STAGE_U[i]) / (STAGE_U[i + 1] - STAGE_U[i]) * ((STAGE_START[i + 1] || 1) - STAGE_START[i]); return 1; };
 const EASE_MS = 40;            // постоянная времени догона прокрутки
 // потолок распакованных кадров в памяти: больше там, где браузер говорит, что памяти много
 const phone = innerWidth < 700;
@@ -63,7 +66,9 @@ function useSet(s) {
 let pageReady = document.readyState === 'complete', near = false;
 // ролик начинает качаться в фоне после загрузки страницы: к блоку он уже лежит целиком, без мыла и ожидания
 const wake = () => { if (!live) { live = true; boot(); } };
-const later = () => setTimeout(wake, near ? 0 : 1200);
+// режим экономии трафика: заранее не качаем, только когда зритель подошёл к блоку
+const saveData = !!(navigator.connection && navigator.connection.saveData);
+const later = () => { if (!saveData || near) setTimeout(wake, near ? 0 : 1200); };
 if (pageReady) later(); else addEventListener('load', () => { pageReady = true; later(); }, { once: true });
 new IntersectionObserver((es) => { near = es.some((e) => e.isIntersecting); if (near && pageReady) wake(); if (near) net(); }, { rootMargin: '0px 0px 50% 0px' }).observe(root);
 // медленная сеть или экономия трафика: файл полегче
@@ -392,9 +397,12 @@ function labels(p, i, t) {
       el.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`;
       // подпись не влезает справа: ставим её слева от линии
       const tw = el._tw || (el._tw = el.firstElementChild.offsetWidth);
-      const flip = x + 12 + tw > vw - 16;
+      // чип начинается от линии: не влезает справа — ставим его влево от линии
+      const flip = x + tw > vw - 16;
       el.classList.toggle('flip', flip);
-      el.classList.toggle('on', x > 16 && x < vw - 16 && y > 72 && y < vh - 16 && (!flip || x - 12 - tw > 16));
+      // стены закрыли каркас: точка становится полой — каркас внутри
+      el.classList.toggle('in', el.dataset.k === 'frame' && p >= STAGE_START[3]);
+      el.classList.toggle('on', x > 16 && x < vw - 16 && y > 72 && y < vh - 16 && (!flip || x - tw > 16));
     } else el.classList.remove('on');
   }
 }
@@ -419,8 +427,15 @@ function readScroll() {
   if (reduce) return 1;
   const r = root.getBoundingClientRect();
   const span = r.height - vh;
-  return span > 0 ? clamp01(-r.top / span) : 0;
+  return span > 0 ? toP(clamp01(-r.top / span)) : 0;
 }
+// этап можно выбрать нажатием: прокрутка к его началу
+stageEls.forEach((el, i) => {
+  el.tabIndex = 0; el.setAttribute('role', 'button');
+  const go = () => { const r = root.getBoundingClientRect(); scrollTo({ top: scrollY + r.top + (r.height - vh) * (STAGE_U[i] + 0.02), behavior: reduce ? 'auto' : 'smooth' }); };
+  el.addEventListener('click', go);
+  el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
+});
 function request() { if (!raf) raf = requestAnimationFrame(frame); }
 function frame(t) {
   raf = 0;

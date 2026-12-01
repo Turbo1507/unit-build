@@ -348,3 +348,30 @@ h3.t{--fs:clamp(22px,20.33px + .463vw,27px);--lh:calc(var(--fs)*1.05);font-weigh
   .h2{--fs:30px}
 }
 
+/* 02.12 по критику: кнопка шапки над тёмным (hero, сцена) контурная — не спорит с синими деталями и не дублирует кнопку hero */
+.hdr.is-over .btn-sm{background:transparent;border-color:rgba(255,255,255,.75);color:var(--white)}
+.btn-sm{border-radius:10px}
+/* подзаголовок hero держится ближе к тексту под ним, чем к заголовку */
+.hero-p{--mt:16px}
+.hero h1{--fs:clamp(44px,30.67px + 3.704vw,80px)}
+/* телефон: больше воздуха между секциями */
+@media (max-width:599px){:root{--sec:80px}}
+.facts+.stages{margin-top:16px}
+/* новости на телефоне — список: миниатюра слева, текст справа */
+@media (max-width:599px){
+  .upd-list{gap:16px}
+  .upd{flex-direction:row;align-items:center;gap:16px;padding:0;background:none;border-radius:0;overflow:visible}
+  .upd-photo,.upd .ph{flex:none;width:104px;aspect-ratio:1;border-radius:10px}
+  .upd-photo .tag{left:6px;top:6px;height:22px;padding:.198em 6px 0;font-size:11px;border-radius:4px}
+  .upd-body{padding:0}
+  .upd-meta{--mt:0px}
+  .upd h3{--mt:12px;--fs:18px;--lh:20px}
+  .upd p{--mt:8px;--fs:14px;--lh:18px}
+}
+/* производство на телефоне — сетка 2×2 */
+@media (max-width:599px){
+  .media{gap:8px}
+  .media .tile{aspect-ratio:4/5;padding:16px}
+  .tile-c{--fs:14px;--lh:18px}
+}
+@media (max-width:599px) and (max-height:720px){.media .tile{aspect-ratio:1}}
