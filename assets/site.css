@@ -304,3 +304,35 @@ h3.t{--fs:clamp(22px,20.33px + .463vw,27px);--lh:calc(var(--fs)*1.05);font-weigh
 .hdr.is-over :focus-visible,.hero :focus-visible{outline-color:var(--white)}
 @media (hover:hover) and (max-width:599px){.more-btn:hover{color:var(--ink)}}
 .more-btn:active{color:var(--ink)}
+
+/* 02.12 карточки: фото во всю ширину карточки, без рамки; поле карточки не меньше любого зазора внутри */
+.prj,.upd,.stg,.per{position:relative;overflow:clip;padding:0 0 32px}
+.prj-photo,.upd-photo,.per-photo,.stg .ph,.upd .ph,.per .ph{border-radius:0}
+.prj-body,.upd-body,.stg-b,.per-b{padding:0 32px}
+.stg{padding-bottom:24px}
+.stg-b{padding:0 24px}
+.per h3{--mt:32px}
+@media (max-width:599px){
+  .prj,.upd,.per{padding:0 0 24px}
+  .prj-body,.upd-body,.per-b{padding:0 24px}
+  .stg{padding:0 0 16px}
+  .stg .ph{padding:0}
+  .stg-b{padding:0 16px}
+  .stg p{--mt:8px}
+  .per h3{--mt:24px}
+}
+/* переход из карточки: синяя ссылка со стрелкой, нажимается вся карточка */
+.lnk{--fs:16px;--lh:20px;--mt:32px;display:flex;align-items:center;gap:12px;justify-self:start;align-self:end;color:var(--blue);font-weight:500;transition:color .3s ease}
+.lnk::after{content:"";width:8px;height:8px;margin-left:-2px;border:solid currentColor;border-width:1.5px 1.5px 0 0;transform:rotate(45deg)}
+.lnk::before{content:"";position:absolute;inset:0;z-index:1}
+@media (hover:hover){.prj:hover .lnk{color:var(--ink)}}
+.prj:active .lnk{color:var(--ink)}
+@media (max-width:599px){.lnk{--mt:24px}}
+/* данные ещё не пришли: серая полоска высотой с заглавные вместо повторяющегося «To be added» */
+.pend{position:relative;user-select:none}
+.t.pend.pend{color:transparent}
+.pend::after{content:"";position:absolute;left:0;top:calc(var(--lh)/2 - var(--fs)*.456);width:min(100%,7em);height:calc(var(--fs)*.714);border-radius:3px;background:var(--ph)}
+/* однострочные кнопки и плашки: заглавные по центру по высоте, а не строка с нижним выносом */
+.btn,.tag,.more-btn{padding-top:.198em}
+.seg-o span{padding:calc(4px + .198em) 8px 4px}
+
