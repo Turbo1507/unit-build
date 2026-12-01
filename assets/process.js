@@ -15,11 +15,13 @@ const STAGE_START = [0, 0.12, 0.47, 0.8];
 const EASE_MS = 40;            // постоянная времени догона прокрутки
 // потолок распакованных кадров в памяти: больше там, где браузер говорит, что памяти много
 const phone = innerWidth < 700;
-const CACHE_BYTES = phone ? 240e6 : (navigator.deviceMemory || 0) >= 8 ? 320e6 : 200e6;
+const CACHE_BYTES = phone ? 200e6 : (navigator.deviceMemory || 0) >= 8 ? 320e6 : 200e6;
 // пока зритель не у блока, ролик качается одним потоком в фоне, у блока двумя
 const NET_PARALLEL = 2;
 // черновой кадр показываем, только если чёткого нет ближе этого числа кадров: иначе картинка мигает мылом
 const PV_GAP = 8;
+// на телефоне экран плотнее 2x: холст до 3x, если кадр в файле такой плотности есть
+const DPR_CAP = phone ? 3 : 2;
 const forceVideo = /[?&]video\b/.test(location.search) || !('VideoDecoder' in window);
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 
@@ -40,7 +42,7 @@ const BASE = root.dataset.base || '';
 function boot() {
   if (data !== undefined) return;
   data = null;
-  fetch(BASE + 'frames/frames.json?v=8').then((r) => r.json()).then((d) => {
+  fetch(BASE + 'frames/frames.json?v=9').then((r) => r.json()).then((d) => {
   for (const k of ['desk', 'mob']) {
     const s = d[k]; if (!s) continue;
     if (s.poster) s.poster = BASE + s.poster;
@@ -129,7 +131,7 @@ function pvNearest(want, hi) {
 
 /* ---------- выбор файла под экран ---------- */
 function pickSrc() {
-  const dpr = Math.min(devicePixelRatio || 1, 2);
+  const dpr = Math.min(devicePixelRatio || 1, DPR_CAP);
   // сколько пикселей кадра по ширине нужно, чтобы закрыть экран один к одному
   let need = Math.max(vw, vh * set.w / set.h) * dpr;
   if (vw < 700) need = Math.min(need, 1280);
@@ -225,9 +227,11 @@ function pump() {
   const g = gops[i], buf = gopBuf[i], e = epoch;
   for (let k = g.a; k <= g.b; k++) {
     const at = src.off[k] - g.from;
+    // распаковщик мог закрыться на ошибке посреди группы: тогда дальше работает запасной путь
+    if (!decoder || decoder.state !== 'configured') { job = -1; return; }
     decoder.decode(new EncodedVideoChunk({ type: k === g.a ? 'key' : 'delta', timestamp: k * 1000, data: new Uint8Array(buf, at, src.size[k]) }));
   }
-  decoder.flush().catch(() => {}).finally(() => { if (e === epoch) { job = -1; pump(); } });
+  if (decoder) decoder.flush().catch(() => {}).finally(() => { if (e === epoch) { job = -1; pump(); } });
 }
 
 function drop(i) {
@@ -308,7 +312,7 @@ function resize() {
   if (ns !== set) { useSet(ns); pvReset(); pvStart(); }
   const s = pickSrc();
   // холст в пикселях экрана, но не плотнее самого кадра
-  const k = Math.max(1, Math.min(Math.min(devicePixelRatio || 1, 2), Math.min(s.w / vw, s.h / vh)));
+  const k = Math.max(1, Math.min(Math.min(devicePixelRatio || 1, DPR_CAP), Math.min(s.w / vw, s.h / vh)));
   canvas.width = Math.round(vw * k); canvas.height = Math.round(vh * k);
   ctx.imageSmoothingQuality = 'high';
   rect = cover(canvas.width, canvas.height);
@@ -340,6 +344,20 @@ function draw(p) {
       i = Math.min(set.n - 1, Math.max(0, Math.floor(video.currentTime * fps)));
     }
   } else {
+    // оба соседних чётких кадра готовы: показываем смесь по дробной части прокрутки, движение идёт без ступенек
+    const fp = p * (set.n - 1), a = Math.min(set.n - 2, Math.floor(fp)), t = fp - a;
+    const tq = Math.round(t * 16) / 16;
+    if (cache.has(a) && cache.has(a + 1)) {
+      const key = 'h' + a + ':' + tq;
+      if (key !== shownKey || dirty) {
+        ctx.globalAlpha = 1; ctx.drawImage(cache.get(tq < 1 ? a : a + 1), 0, 0);
+        if (tq > 0 && tq < 1) { ctx.globalAlpha = tq; ctx.drawImage(cache.get(a + 1), 0, 0); ctx.globalAlpha = 1; }
+        shownKey = key;
+      }
+      shownIdx = want; dirty = false;
+      labels(p, a, tq);
+      return true;
+    }
     const h = nearest(want);
     // чёткий кадр рядом с нужным: он; иначе черновой, если он ближе; иначе заставка
     const q = h >= 0 && Math.abs(h - want) <= PV_GAP ? -1 : pvNearest(want, h);
@@ -353,14 +371,21 @@ function draw(p) {
   }
   if (i >= 0) shownIdx = i;
   dirty = false;
-  // подписи идут по координатам того кадра, который сейчас на экране, пока разрез открыт
+  labels(p, i, 0);
+  return i === want;
+}
+
+// подписи идут по координатам того кадра, который сейчас на экране; между кадрами координаты смешиваются так же, как картинка
+function labels(p, i, t) {
   const sx = vw / (video ? vw : canvas.width), sy = vh / (video ? vh : canvas.height);
   const r = video ? cover(vw, vh) : rect;
   for (const el of labelEls) {
     const L = set.labels && set.labels[el.dataset.k];
     const on = !!L && i >= 0 && p >= data.at[el.dataset.k] && p < LABEL_OFF;
     if (on) {
-      const x = (r.x + L[i][0] * r.w) * sx, y = (r.y + L[i][1] * r.h) * sy;
+      const j = Math.min(L.length - 1, i + 1);
+      const lx = L[i][0] + (L[j][0] - L[i][0]) * t, ly = L[i][1] + (L[j][1] - L[i][1]) * t;
+      const x = (r.x + lx * r.w) * sx, y = (r.y + ly * r.h) * sy;
       el.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`;
       // подпись не влезает справа: ставим её слева от линии
       const tw = el._tw || (el._tw = el.firstElementChild.offsetWidth);
@@ -369,7 +394,6 @@ function draw(p) {
       el.classList.toggle('on', x > 16 && x < vw - 16 && y > 72 && y < vh - 16 && (!flip || x - 12 - tw > 16));
     } else el.classList.remove('on');
   }
-  return i === want;
 }
 
 let stageNow = -1;

@@ -335,4 +335,16 @@ h3.t{--fs:clamp(22px,20.33px + .463vw,27px);--lh:calc(var(--fs)*1.05);font-weigh
 /* однострочные кнопки и плашки: заглавные по центру по высоте, а не строка с нижним выносом */
 .btn,.tag,.more-btn{padding-top:.198em}
 .seg-o span{padding:calc(4px + .198em) 8px 4px}
+/* ссылка идёт сразу за текстом карточки: зазор над ней равен полю, а не растягивается до низа карточки */
+.prj-body{grid-template-rows:none}
+.lnk{align-self:start}
+/* низкие телефоны (360×640 и похожие): фото в лентах ниже, чтобы блок входил в экран целиком */
+@media (max-width:599px) and (max-height:720px){
+  .prj-photo,.stg .ph{aspect-ratio:16/10}
+  .upd-photo,.upd .ph,.per-photo,.per .ph{aspect-ratio:4/3}
+  .tile{aspect-ratio:4/5}
+  .lead-form{padding:24px 16px}
+  .lead{--fs:16px;--lh:20px}
+  .h2{--fs:30px}
+}
 
