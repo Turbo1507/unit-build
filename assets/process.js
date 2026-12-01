@@ -48,6 +48,8 @@ function boot() {
     if (s.poster) s.poster = BASE + s.poster;
     for (const f of [...(s.src || []), s.prev]) if (f) f.file = BASE + f.file;
   }
+  // вертикальный ролик чуть приближен: дом крупнее, пустые джунгли снизу уходят за край
+  if (d.mob && !d.mob.zoom) { d.mob.zoom = 1.1; d.mob.focus = [0.5, 0.46]; }
   data = d; useSet(pickSet());
   resize(); pvStart(); net(); pump();
   });
@@ -133,7 +135,7 @@ function pvNearest(want, hi) {
 function pickSrc() {
   const dpr = Math.min(devicePixelRatio || 1, DPR_CAP);
   // сколько пикселей кадра по ширине нужно, чтобы закрыть экран один к одному
-  let need = Math.max(vw, vh * set.w / set.h) * dpr;
+  let need = Math.max(vw, vh * set.w / set.h) * dpr * (set.zoom || 1);
   if (vw < 700) need = Math.min(need, 1280);
   if (slowNet) need = Math.min(need, 1280);
   // файл 2560 нужен, только если экран действительно шире 1600 точек кадра
@@ -290,7 +292,7 @@ function openVideo() {
 /* ---------- геометрия ---------- */
 // cover в координатах холста, фокус держит дом в кадре на любой пропорции
 function cover(cw, ch) {
-  const s = Math.max(cw / set.w, ch / set.h);
+  const s = Math.max(cw / set.w, ch / set.h) * (set.zoom || 1);
   const w = set.w * s, h = set.h * s;
   const x = Math.min(0, Math.max(cw - w, cw / 2 - set.focus[0] * w));
   const y = Math.min(0, Math.max(ch - h, ch / 2 - set.focus[1] * h));
@@ -312,7 +314,8 @@ function resize() {
   if (ns !== set) { useSet(ns); pvReset(); pvStart(); }
   const s = pickSrc();
   // холст в пикселях экрана, но не плотнее самого кадра
-  const k = Math.max(1, Math.min(Math.min(devicePixelRatio || 1, DPR_CAP), Math.min(s.w / vw, s.h / vh)));
+  const Z = set.zoom || 1;
+  const k = Math.max(1, Math.min(Math.min(devicePixelRatio || 1, DPR_CAP), Math.min(s.w / vw, s.h / vh) / Z));
   canvas.width = Math.round(vw * k); canvas.height = Math.round(vh * k);
   ctx.imageSmoothingQuality = 'high';
   rect = cover(canvas.width, canvas.height);
