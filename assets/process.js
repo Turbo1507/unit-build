@@ -16,6 +16,10 @@ const STAGE_START = [0, 0.12, 0.47, 0.8];
 const STAGE_U = [0, 0.16, 0.5, 0.8, 1];  // скорость ролика на всех этапах почти одна: после «Design» не срывается вперёд
 const toP = (u) => { for (let i = 0; i < 4; i++) if (u <= STAGE_U[i + 1]) return STAGE_START[i] + (u - STAGE_U[i]) / (STAGE_U[i + 1] - STAGE_U[i]) * ((STAGE_START[i + 1] || 1) - STAGE_START[i]); return 1; };
 const EASE_MS = 40;            // постоянная времени догона прокрутки
+// предел скорости сцены (доля блока в секунду): быстрее распаковщик не успевает, картинка рвётся;
+// одним взмахом блок не пролетает: прокрутка останавливается на каждом этапе (scroll-snap-stop), см. snaps
+const MAX_RATE = innerWidth < 700 ? 0.25 : 0.2;
+let freeUntil = 0;
 // потолок распакованных кадров в памяти: больше там, где браузер говорит, что памяти много
 const phone = innerWidth < 700;
 // iPhone тормозит, когда распакованных кадров больше ~150 МБ: на телефоне держим меньше, ролик с GOP 12
@@ -26,9 +30,6 @@ const NET_PARALLEL = 2;
 const PV_GAP = 8;
 // на телефоне экран плотнее 2x: холст до 3x, если кадр в файле такой плотности есть
 const DPR_CAP = phone ? 3 : 2;
-// быстрый взмах (групп кадров в секунду): распаковываем только опорные кадры групп по ходу, целые группы потом
-const FAST_GOPS = 6;
-const KEY_AHEAD = phone ? 6 : 10;
 const forceVideo = /[?&]video\b/.test(location.search) || !('VideoDecoder' in window);
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 
@@ -89,7 +90,8 @@ function pvReset() {
 }
 function pvStart() {
   if (pv.state || !set || !live || forceVideo) return;
-  if (!set.prev) { pv.state = -1; return; }
+  // черновой поток давал мыло на экране: не качаем и не показываем
+  pv.state = -1; return;
   pv.state = 1; pv.s = set.prev;
   const ep = pv.ep;
   const s = pv.s;
@@ -198,9 +200,8 @@ function makeDecoder(cfg, e) {
 }
 
 /* ---------- сеть: куски по GOP, ближние к текущему кадру первыми ---------- */
-// место, куда едет прокрутка, а не где сейчас картинка: при взмахе загрузка и распаковка идут туда сразу
-const centreGop = () => Math.min(gops.length - 1, Math.floor(Math.round(goal * (set.n - 1)) / src.gop));
-const isFast = () => Math.abs(vel) > FAST_GOPS * src.gop && performance.now() - velT < 150;
+// окно загрузки и распаковки стоит под картинкой (cur), а не под прокруткой: картинка идёт с ограниченной скоростью
+const centreGop = () => Math.min(gops.length - 1, Math.floor(Math.round(cur * (set.n - 1)) / src.gop));
 
 function nextGop(test) {
   const c = reduce ? gops.length - 1 : centreGop();
@@ -251,32 +252,14 @@ function makeRoom(add, c) {
     drop(far);
   }
 }
-// один опорный кадр группы: распаковывается в разы быстрее целой группы, при взмахе картинка идёт за пальцем чёткой
-function decodeKey(k, c) {
-  makeRoom(1, c);
-  const g = gops[k], e = epoch;
-  if (!decoder || decoder.state !== 'configured') return;
-  job = k; gopKey[k] = true;
-  decoder.decode(new EncodedVideoChunk({ type: 'key', timestamp: g.a * 1000, data: new Uint8Array(gopBuf[k], 0, src.size[g.a]) }));
-  decoder.flush().catch(() => {}).finally(() => { if (e === epoch) { job = -1; pump(); } });
-}
 function pump() {
   if (!decoder || job >= 0) return;
   const c = reduce ? gops.length - 1 : centreGop();
-  // под местом прокрутки нет ни одного чёткого кадра, или взмах: сначала опорные кадры по ходу
-  const fast = !reduce && isFast();
-  const ahead = fast ? Math.min(KEY_AHEAD, Math.ceil(Math.abs(vel) * 0.3 / src.gop)) : 0;
-  for (let d = 0; d <= ahead; d++) {
-    const k = c + d * dir;
-    if (k < 0 || k >= gops.length) break;
-    if (gopBuf[k] && !gopDone[k] && !gopKey[k]) return decodeKey(k, c);
-  }
   // текущая группа и по одной с каждой стороны: при смене направления кадры уже готовы
   const keep = Math.max(3, Math.floor(maxFrames / src.gop));
   // распаковываем только то, что влезает целиком, иначе группы кадров выталкивают друг друга по кругу
   const reach = (keep - 1) >> 1;
-  // во время взмаха целиком распаковываем только группу под прокруткой: до соседних всё равно не успеть
-  const i = nextGop((k) => gopBuf[k] && !gopDone[k] && Math.abs(k - c) <= (fast ? 0 : reach));
+  const i = nextGop((k) => gopBuf[k] && !gopDone[k] && Math.abs(k - c) <= reach);
   if (i < 0) return;
   // лишние GOP выбрасываем, начиная с самых дальних
   const have = gopDone.map((v, k) => (v ? k : -1)).filter((k) => k >= 0).sort((x, y) => Math.abs(y - c) - Math.abs(x - c));
@@ -390,7 +373,7 @@ function resize() {
     // тот же файл, другой размер холста: скачанное остаётся, распакованное пересобираем
     gen++; cache.forEach((b) => b.close()); cache = new Map(); gopDone.fill(false); gopKey.fill(false); shownIdx = -1; pump();
   }
-  place();
+  place(); placeSnaps();
   dirty = true; wipe = true; request();
 }
 
@@ -408,7 +391,8 @@ function draw(p) {
     // оба соседних чётких кадра готовы: показываем смесь по дробной части прокрутки, движение идёт без ступенек
     const fp = p * (set.n - 1), a = Math.min(set.n - 2, Math.floor(fp)), t = fp - a;
     // смесь двух кадров только в движении; остановился — целый кадр, без двойного контура
-    const tq = cur !== goal ? Math.round(t * 16) / 16 : Math.round(t);
+    const slow = cur !== goal && Math.abs(cur - shownP) * (set.n - 1) < 1;
+    const tq = slow ? Math.round(t * 16) / 16 : Math.round(t);
     if (cache.has(a) && cache.has(a + 1)) {
       const key = 'h' + a + ':' + tq;
       if (key !== shownKey || dirty) {
@@ -422,10 +406,10 @@ function draw(p) {
     }
     const h = nearest(want);
     // готового кадра ближе показанного нет: картинка стоит, а не прыгает назад
-    const best = Math.min(h >= 0 ? Math.abs(h - want) : 1e9, (() => { const q0 = pvNearest(want, -1); return q0 >= 0 ? Math.abs(q0 - want) : 1e9; })());
+    const best = h >= 0 ? Math.abs(h - want) : 1e9;
     if (!wipe && shownIdx >= 0 && best >= Math.abs(shownIdx - want)) { labels(p, shownIdx, 0); return false; }
     // чёткий кадр рядом с нужным: он; иначе черновой, если он ближе; иначе заставка
-    const q = h >= 0 && Math.abs(h - want) <= PV_GAP ? -1 : pvNearest(want, h);
+    const q = -1;
     if (q >= 0) {
       i = q;
       if ('p' + q !== shownKey || dirty) { ctx.drawImage(pv.bmp.get(q), rect.x, rect.y, rect.w, rect.h); shownKey = 'p' + q; }
@@ -506,6 +490,22 @@ function stages(p) {
   stageEls.forEach((el, i) => { el.classList.toggle('on', i === s); el.classList.toggle('done', i < s); });
 }
 
+// обратное к toP: доля сцены -> доля прокрутки блока
+const fromP = (p) => { for (let i = 0; i < 4; i++) { const a = STAGE_START[i], b = STAGE_START[i + 1] || 1; if (p <= b) return STAGE_U[i] + (p - a) / (b - a) * (STAGE_U[i + 1] - STAGE_U[i]); } return 1; };
+// переход по ссылке или к этапу — прокрутка без ограничения
+document.addEventListener('click', (e) => { if (e.target.closest('a[href^="#"]')) freeUntil = performance.now() + 2500; }, true);
+
+// точки остановки прокрутки: начало блока, начало каждого этапа, конец блока
+const snaps = [0, STAGE_U[1] + 0.02, STAGE_U[2] + 0.02, STAGE_U[3] + 0.02, 1].map(() => {
+  const el = document.createElement('i'); el.className = 'wow-snap'; el.setAttribute('aria-hidden', 'true'); root.appendChild(el); return el;
+});
+function placeSnaps() {
+  const span = root.offsetHeight - pin.clientHeight, pad = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+  [0, STAGE_U[1] + 0.02, STAGE_U[2] + 0.02, STAGE_U[3] + 0.02, 1].forEach((u, i) => { snaps[i].style.top = Math.round(u * span + pad) + 'px'; });
+}
+
+placeSnaps();
+
 function readScroll() {
   if (reduce) return 1;
   const r = root.getBoundingClientRect();
@@ -515,7 +515,7 @@ function readScroll() {
 // этап можно выбрать нажатием: прокрутка к его началу
 stageEls.forEach((el, i) => {
   el.tabIndex = 0; el.setAttribute('role', 'button');
-  const go = () => { const r = root.getBoundingClientRect(); scrollTo({ top: scrollY + r.top + (r.height - vh) * (STAGE_U[i] + 0.02), behavior: reduce ? 'auto' : 'smooth' }); };
+  const go = () => { freeUntil = performance.now() + 2500; const r = root.getBoundingClientRect(); scrollTo({ top: scrollY + r.top + (r.height - vh) * (STAGE_U[i] + 0.02), behavior: reduce ? 'auto' : 'smooth' }); };
   el.addEventListener('click', go);
   el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
 });
@@ -526,7 +526,10 @@ function frame(t) {
   const dt = Math.min(100, lastT ? t - lastT : 16.7); lastT = t;
   if (cur !== goal) {
     dir = goal > cur ? 1 : -1;
-    cur += (goal - cur) * (1 - Math.exp(-dt / EASE_MS));
+    let step = (goal - cur) * (1 - Math.exp(-dt / EASE_MS));
+    const lim = MAX_RATE * dt / 1000 * (performance.now() < freeUntil ? 4 : 1);
+    if (Math.abs(step) > lim) step = Math.sign(step) * lim;
+    cur += step;
     if (Math.abs(goal - cur) < 0.0002) cur = goal;
   }
   const exact = (cur !== shownP || dirty || video) ? draw(cur) : true;
@@ -551,7 +554,7 @@ let lastW = innerWidth;
 addEventListener('resize', () => {
   // высота сцены зависит от --vh, а она меняется только вместе с шириной
   if (innerWidth === lastW && pin.clientHeight === vh) return;
-  lastW = innerWidth; resize();
+  lastW = innerWidth; placeSnaps(); resize();
 });
 
 // замеры: время кадра и отставание показанного кадра от целевого
