@@ -26,6 +26,9 @@ const NET_PARALLEL = 2;
 const PV_GAP = 8;
 // на телефоне экран плотнее 2x: холст до 3x, если кадр в файле такой плотности есть
 const DPR_CAP = phone ? 3 : 2;
+// быстрый взмах (групп кадров в секунду): распаковываем только опорные кадры групп по ходу, целые группы потом
+const FAST_GOPS = 6;
+const KEY_AHEAD = phone ? 6 : 10;
 const forceVideo = /[?&]video\b/.test(location.search) || !('VideoDecoder' in window);
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 
@@ -35,7 +38,7 @@ let shownIdx = -1, shownP = -1, rect = null, dirty = true, shownKey = '', wipe =
 
 // состояние загрузки и распаковки по GOP
 let gops = [], gopBuf = [], gopNet = [], gopCtl = [], netLive = 0, noRange = false, first = true;
-let decoder = null, job = -1, cache = new Map(), gopDone = [], maxFrames = 24, crop = null, cropKey = '';
+let decoder = null, job = -1, cache = new Map(), gopDone = [], gopKey = [], vel = 0, velT = 0, velG = 0, maxFrames = 24, crop = null, cropKey = '';
 let video = null, gen = 0;
 // качать начинаем, когда блок близко: до этого канал нужен первому экрану сайта
 let live = false, poster = null, rangeRetry = false;
@@ -164,7 +167,7 @@ function open(s) {
     const b = Math.min(n, a + g) - 1;
     gops.push({ a, b, from: s.off[a], to: s.off[b] + s.size[b] });
   }
-  gopBuf = new Array(gops.length).fill(null); gopNet = new Array(gops.length).fill(0); gopDone = new Array(gops.length).fill(false); gopCtl = new Array(gops.length).fill(null);
+  gopBuf = new Array(gops.length).fill(null); gopNet = new Array(gops.length).fill(0); gopDone = new Array(gops.length).fill(false); gopKey = new Array(gops.length).fill(false); gopCtl = new Array(gops.length).fill(null);
   netLive = 0; first = true; shownIdx = -1; dirty = true;
   if (forceVideo) return openVideo();
   if (video) { video.remove(); video = null; }
@@ -195,7 +198,9 @@ function makeDecoder(cfg, e) {
 }
 
 /* ---------- сеть: куски по GOP, ближние к текущему кадру первыми ---------- */
-const centreGop = () => Math.min(gops.length - 1, Math.floor(Math.round(cur * (set.n - 1)) / src.gop));
+// место, куда едет прокрутка, а не где сейчас картинка: при взмахе загрузка и распаковка идут туда сразу
+const centreGop = () => Math.min(gops.length - 1, Math.floor(Math.round(goal * (set.n - 1)) / src.gop));
+const isFast = () => Math.abs(vel) > FAST_GOPS * src.gop && performance.now() - velT < 150;
 
 function nextGop(test) {
   const c = reduce ? gops.length - 1 : centreGop();
@@ -237,18 +242,46 @@ function net() {
 }
 
 /* ---------- распаковка: один GOP за раз, всегда самый нужный на этот момент ---------- */
+// кадров в памяти не больше потолка: выбрасываем самые дальние группы, место под прокруткой не трогаем
+function makeRoom(add, c) {
+  while (cache.size + add > maxFrames) {
+    let far = -1;
+    for (let k = 0; k < gops.length; k++) if ((gopDone[k] || gopKey[k]) && k !== c && (far < 0 || Math.abs(k - c) > Math.abs(far - c))) far = k;
+    if (far < 0) return;
+    drop(far);
+  }
+}
+// один опорный кадр группы: распаковывается в разы быстрее целой группы, при взмахе картинка идёт за пальцем чёткой
+function decodeKey(k, c) {
+  makeRoom(1, c);
+  const g = gops[k], e = epoch;
+  if (!decoder || decoder.state !== 'configured') return;
+  job = k; gopKey[k] = true;
+  decoder.decode(new EncodedVideoChunk({ type: 'key', timestamp: g.a * 1000, data: new Uint8Array(gopBuf[k], 0, src.size[g.a]) }));
+  decoder.flush().catch(() => {}).finally(() => { if (e === epoch) { job = -1; pump(); } });
+}
 function pump() {
   if (!decoder || job >= 0) return;
   const c = reduce ? gops.length - 1 : centreGop();
+  // под местом прокрутки нет ни одного чёткого кадра, или взмах: сначала опорные кадры по ходу
+  const fast = !reduce && isFast();
+  const ahead = fast ? Math.min(KEY_AHEAD, Math.ceil(Math.abs(vel) * 0.3 / src.gop)) : 0;
+  for (let d = 0; d <= ahead; d++) {
+    const k = c + d * dir;
+    if (k < 0 || k >= gops.length) break;
+    if (gopBuf[k] && !gopDone[k] && !gopKey[k]) return decodeKey(k, c);
+  }
   // текущая группа и по одной с каждой стороны: при смене направления кадры уже готовы
   const keep = Math.max(3, Math.floor(maxFrames / src.gop));
   // распаковываем только то, что влезает целиком, иначе группы кадров выталкивают друг друга по кругу
   const reach = (keep - 1) >> 1;
-  const i = nextGop((k) => gopBuf[k] && !gopDone[k] && Math.abs(k - c) <= reach);
+  // во время взмаха целиком распаковываем только группу под прокруткой: до соседних всё равно не успеть
+  const i = nextGop((k) => gopBuf[k] && !gopDone[k] && Math.abs(k - c) <= (fast ? 0 : reach));
   if (i < 0) return;
   // лишние GOP выбрасываем, начиная с самых дальних
   const have = gopDone.map((v, k) => (v ? k : -1)).filter((k) => k >= 0).sort((x, y) => Math.abs(y - c) - Math.abs(x - c));
   while (have.length >= keep) drop(have.shift());
+  makeRoom(src.gop, i);
   job = i; gopDone[i] = true;
   const g = gops[i], buf = gopBuf[i], e = epoch;
   for (let k = g.a; k <= g.b; k++) {
@@ -261,7 +294,7 @@ function pump() {
 }
 
 function drop(i) {
-  gopDone[i] = false;
+  gopDone[i] = false; gopKey[i] = false;
   for (let k = gops[i].a; k <= gops[i].b; k++) { const b = cache.get(k); if (b) { b.close(); cache.delete(k); } }
 }
 
@@ -280,7 +313,8 @@ function onFrame(f, e) {
   const k = Math.round(f.timestamp / 1000), g0 = gen;
   // в память кладём только видимую часть кадра и сразу в размере холста: показ потом идёт без масштабирования
   toBitmap(f).then((b) => {
-    if (e !== epoch || g0 !== gen || !gopDone[Math.floor(k / src.gop)]) { b.close(); return; }
+    const gi = Math.floor(k / src.gop);
+    if (e !== epoch || g0 !== gen || !(gopDone[gi] || gopKey[gi])) { b.close(); return; }
     const old = cache.get(k); if (old) old.close();
     cache.set(k, b); dirty = true; request();
   }, () => {}).finally(() => f.close());
@@ -354,7 +388,7 @@ function resize() {
   if (s !== src) open(s);
   else if (changed) {
     // тот же файл, другой размер холста: скачанное остаётся, распакованное пересобираем
-    gen++; cache.forEach((b) => b.close()); cache = new Map(); gopDone.fill(false); shownIdx = -1; pump();
+    gen++; cache.forEach((b) => b.close()); cache = new Map(); gopDone.fill(false); gopKey.fill(false); shownIdx = -1; pump();
   }
   place();
   dirty = true; wipe = true; request();
@@ -408,7 +442,7 @@ function draw(p) {
 
 // подписи идут по координатам того кадра, который сейчас на экране; между кадрами координаты смешиваются так же, как картинка
 // чип ставится над точкой на ножке; если место занято другим чипом или точкой, пробуем другую сторону и другую длину ножки
-const STEMS = phone ? [43, 24, 72] : [55, 32, 90];
+const STEMS = phone ? [40, 64, 24] : [56, 88, 32];
 const CHIP_H = phone ? 24 : 28, TOP_SAFE = 72, EDGE = 12, GAP = 6;
 const hit = (a, b) => a[0] < b[2] + GAP && a[2] + GAP > b[0] && a[1] < b[3] + GAP && a[3] + GAP > b[1];
 function labels(p, i, t) {
@@ -432,21 +466,26 @@ function labels(p, i, t) {
   vis.sort((a, b) => a.y - b.y);
   const busy = vis.map((v) => [v.x - 8, v.y - 8, v.x + 8, v.y + 8]);
   for (const v of vis) {
+    // чип над точкой по центру ножки; не влезает или занят — сдвиг вбок (ножка не ближе 12px к углу чипа), потом другая длина ножки
+    const half = v.tw / 2, sh = Math.max(0, half - 12);
     const cand = [];
     if (v.el._c) cand.push(v.el._c);
-    for (const s of STEMS) for (const f of [false, true]) cand.push([s, f]);
+    for (const s of STEMS) for (const o of [-half, -half - sh, -half + sh]) cand.push([s, o]);
     let pick = null;
-    for (const [s, f] of cand) {
-      const x0 = f ? v.x + 1 - v.tw : v.x - 1, y1 = v.y - 9 - s;
+    for (const [s, o0] of cand) {
+      // у края экрана чип прижимается внутрь, ножка остаётся под ним
+      const o = Math.min(-12, Math.max(-v.tw + 12, Math.min(vw - EDGE - v.tw - v.x, Math.max(EDGE - v.x, o0))));
+      const x0 = v.x + o, y1 = v.y - 9 - s;
       const box = [x0, y1 - CHIP_H, x0 + v.tw, y1], stem = [v.x - 2, y1, v.x + 2, v.y - 9];
-      if (box[0] < EDGE || box[2] > vw - EDGE || box[1] < TOP_SAFE) continue;
+      if (box[0] < EDGE - 0.5 || box[2] > vw - EDGE + 0.5 || box[1] < TOP_SAFE) continue;
       if (busy.some((q) => hit(box, q) || hit(stem, q) && !(q[0] === v.x - 8 && q[1] === v.y - 8))) continue;
-      pick = [s, f, box, stem]; break;
+      pick = [s, o0, box, stem, o]; break;
     }
     if (!pick) { v.el.classList.remove('on'); v.el._c = null; continue; }
-    const [s, f, box, stem] = pick;
+    const [s, o0, box, stem, o] = pick;
     busy.push(box, stem);
-    if (!v.el._c || v.el._c[0] !== s || v.el._c[1] !== f) { v.el._c = [s, f]; v.el.style.setProperty('--st', s + 'px'); v.el.classList.toggle('flip', f); }
+    if (!v.el._c || v.el._c[0] !== s || v.el._c[1] !== o0) { v.el._c = [s, o0]; v.el.style.setProperty('--st', s + 'px'); }
+    if (v.el._o !== Math.round(o)) { v.el._o = Math.round(o); v.el.style.setProperty('--cx', v.el._o + 'px'); }
     v.el.classList.add('on');
   }
 }
@@ -497,7 +536,17 @@ function frame(t) {
   if (cur !== goal || (video && !exact)) request(); else lastT = 0;
 }
 
-if (!reduce) addEventListener('scroll', () => { goal = readScroll(); request(); }, { passive: true });
+let settle = 0;
+// скорость прокрутки в кадрах в секунду, сглаженная: по ней видно взмах
+if (!reduce) addEventListener('scroll', () => {
+  goal = readScroll();
+  const now = performance.now(), g = set ? goal * (set.n - 1) : 0;
+  if (velT && now - velT < 150) vel = vel * 0.5 + (g - velG) / Math.max(8, now - velT) * 500; else vel = 0;
+  velT = now; velG = g;
+  // взмах кончился: соседние группы распаковываются целиком
+  clearTimeout(settle); settle = setTimeout(pump, 160);
+  request(); pump();
+}, { passive: true });
 let lastW = innerWidth;
 addEventListener('resize', () => {
   // высота сцены зависит от --vh, а она меняется только вместе с шириной
@@ -508,7 +557,7 @@ addEventListener('resize', () => {
 // замеры: время кадра и отставание показанного кадра от целевого
 let stat = null;
 window.__wow = {
-  progress: () => cur, shown: () => shownIdx, mode: () => (video ? 'video' : decoder ? 'webcodecs' : 'none'),
+  progress: () => cur, vel: () => vel, keys: () => gopKey.filter(Boolean).length, shown: () => shownIdx, mode: () => (video ? 'video' : decoder ? 'webcodecs' : 'none'),
   src: () => src && src.file, canvas: () => [canvas.width, canvas.height],
   total: () => (set ? set.n : 0),
   loaded: () => gopNet.filter((v) => v === 2).length + '/' + gops.length,

@@ -66,10 +66,8 @@
   .wow .lbl::after{height:43px}
 }
 /* iOS: панель Safari прячется — сцена берёт большую высоту экрана, подписи этапов остаются в видимой части */
-@supports (height:100lvh){
-  .wow-pin{height:100lvh}
-  .wow-ui{bottom:auto;height:100svh}
-}
+.wow-pin{height:calc(var(--lvh)*100)}
+.wow-ui{bottom:auto;height:calc(var(--vh)*100)}
 
 /* 02.12 длина ножки чипа своя у каждой подписи: чипы не налезают друг на друга и на точки */
 .wow .lbl{--st:55px}
@@ -80,3 +78,5 @@
   .wow .lbl-t{bottom:calc(var(--st) + 9px)}
   .wow .lbl::after{height:var(--st)}
 }
+/* чип стоит над ножкой по центру, сдвиг вбок задаёт скрипт (--cx), ножка не упирается в скруглённый угол */
+.wow .lbl .lbl-t,.wow .lbl.flip .lbl-t{left:var(--cx,-1px);right:auto}

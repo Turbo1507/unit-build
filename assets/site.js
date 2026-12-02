@@ -3,7 +3,16 @@
   document.addEventListener('touchstart', function () {}, { passive: true });
   var root = document.documentElement;
   // высота экрана в px один раз и только при смене ширины: в Telegram и Safari страница не дёргается
-  function setVh() { root.style.setProperty('--vh', innerHeight / 100 + 'px'); }
+  // --lvh: высота экрана со спрятанной панелью Safari, тоже замер один раз; низкий экран — класс, а не @media (max-height)
+  var probe = document.createElement('div');
+  probe.style.cssText = 'position:absolute;top:0;left:0;width:0;height:100vh;height:100lvh;visibility:hidden;pointer-events:none';
+  function setVh() {
+    root.style.setProperty('--vh', innerHeight / 100 + 'px');
+    document.body.appendChild(probe);
+    root.style.setProperty('--lvh', Math.max(innerHeight, probe.offsetHeight) / 100 + 'px');
+    probe.remove();
+    root.classList.toggle('vh-720', innerHeight <= 720);
+  }
   setVh();
   var lastW = innerWidth;
   addEventListener('resize', function () { if (innerWidth !== lastW) { lastW = innerWidth; setVh(); } });
