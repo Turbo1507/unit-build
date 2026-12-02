@@ -31,7 +31,7 @@ const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 
 let data, set, src = null, epoch = 0;
 let vw = 1, vh = 1, cur = 0, goal = 0, raf = 0, lastT = 0, dir = 1;
-let shownIdx = -1, shownP = -1, rect = null, dirty = true, shownKey = '';
+let shownIdx = -1, shownP = -1, rect = null, dirty = true, shownKey = '', wipe = true;  // wipe: холст очищен, рисовать обязательно
 
 // состояние загрузки и распаковки по GOP
 let gops = [], gopBuf = [], gopNet = [], gopCtl = [], netLive = 0, noRange = false, first = true;
@@ -46,7 +46,7 @@ const BASE = root.dataset.base || '';
 function boot() {
   if (data !== undefined) return;
   data = null;
-  fetch(BASE + 'frames/frames.json?v=14').then((r) => r.json()).then((d) => {
+  fetch(BASE + 'frames/frames.json?v=16').then((r) => r.json()).then((d) => {
   for (const k of ['desk', 'mob']) {
     const s = d[k]; if (!s) continue;
     if (s.poster) s.poster = BASE + s.poster;
@@ -94,8 +94,9 @@ function pvStart() {
   VideoDecoder.isConfigSupported(cfg)
     .then((r) => {
       if (!r.supported) throw 0;
-      pv.dec = new VideoDecoder({ output: pvFrame, error: () => { pv.dec = null; } });
-      pv.dec.configure(cfg);
+      // черновой распаковщик тоже поднимаем заново после падения
+      const mk = () => { pv.dec = new VideoDecoder({ output: pvFrame, error: () => { pv.dec = null; if (pv.job >= 0) pv.done.delete(pv.job); pv.job = -1; if (ep === pv.ep) setTimeout(() => { if (ep === pv.ep && !pv.dec) { mk(); pvPump(); } }, 50); } }); pv.dec.configure(cfg); };
+      mk();
       return fetch(s.file).then((r) => r.arrayBuffer());
     })
     .then((b) => { if (ep === pv.ep) { pv.buf = b; pv.state = 2; pvPump(); } }, () => { if (ep === pv.ep) pv.state = -1; })
@@ -114,6 +115,7 @@ function pvPump() {
   }
   pv.job = i; pv.done.add(i);
   const a = i * s.gop, z = Math.min(s.size.length, a + s.gop);
+  if (pv.dec.state !== 'configured') { pv.done.delete(i); pv.job = -1; return; }
   for (let k = a; k < z; k++) pv.dec.decode(new EncodedVideoChunk({ type: k === a ? 'key' : 'delta', timestamp: k * 1000, data: new Uint8Array(pv.buf, s.off[k], s.size[k]) }));
   const ep = pv.ep;
   pv.dec.flush().catch(() => {}).finally(() => { if (ep === pv.ep) { pv.job = -1; pvPump(); } });
@@ -171,10 +173,25 @@ function open(s) {
   VideoDecoder.isConfigSupported(cfg).then((r) => {
     if (e !== epoch) return;
     if (!r.supported) return openVideo();
-    decoder = new VideoDecoder({ output: (f) => onFrame(f, e), error: () => { if (e === epoch) openVideo(); } });
-    decoder.configure(cfg);
+    makeDecoder(cfg, e);
     net(); pump();
   }, () => e === epoch && openVideo());
+}
+
+// распаковщик упал (Safari забирает его, когда мало памяти): группа, что распаковывалась, сбрасывается, распаковщик создаётся заново;
+// перемотка обычного видео на iPhone дёргается, поэтому в неё уходим, только если падения идут одно за другим
+let decErr = [];
+function makeDecoder(cfg, e) {
+  decoder = new VideoDecoder({ output: (f) => onFrame(f, e), error: () => {
+    if (e !== epoch) return;
+    const now = performance.now();
+    decErr = decErr.filter((t) => now - t < 10000); decErr.push(now);
+    if (job >= 0) drop(job);
+    job = -1; decoder = null;
+    if (decErr.length > 3) return openVideo();
+    setTimeout(() => { if (e === epoch && !decoder && !video) { makeDecoder(cfg, e); pump(); } }, 50);
+  } });
+  decoder.configure(cfg);
 }
 
 /* ---------- сеть: куски по GOP, ближние к текущему кадру первыми ---------- */
@@ -223,7 +240,8 @@ function net() {
 function pump() {
   if (!decoder || job >= 0) return;
   const c = reduce ? gops.length - 1 : centreGop();
-  const keep = Math.max(2, Math.floor(maxFrames / src.gop));
+  // текущая группа и по одной с каждой стороны: при смене направления кадры уже готовы
+  const keep = Math.max(3, Math.floor(maxFrames / src.gop));
   // распаковываем только то, что влезает целиком, иначе группы кадров выталкивают друг друга по кругу
   const reach = (keep - 1) >> 1;
   const i = nextGop((k) => gopBuf[k] && !gopDone[k] && Math.abs(k - c) <= reach);
@@ -331,7 +349,7 @@ function resize() {
   const key = s.file + crop + canvas.width + 'x' + canvas.height;
   const changed = key !== cropKey;
   cropKey = key;
-  maxFrames = Math.max(2 * s.gop, Math.floor(CACHE_BYTES / (canvas.width * canvas.height * 4)));
+  maxFrames = Math.max(3 * s.gop, Math.floor(CACHE_BYTES / (canvas.width * canvas.height * 4)));
   goal = readScroll(); cur = goal;
   if (s !== src) open(s);
   else if (changed) {
@@ -339,7 +357,7 @@ function resize() {
     gen++; cache.forEach((b) => b.close()); cache = new Map(); gopDone.fill(false); shownIdx = -1; pump();
   }
   place();
-  dirty = true; request();
+  dirty = true; wipe = true; request();
 }
 
 /* ---------- показ ---------- */
@@ -364,11 +382,14 @@ function draw(p) {
         if (tq > 0 && tq < 1) { ctx.globalAlpha = tq; ctx.drawImage(cache.get(a + 1), 0, 0); ctx.globalAlpha = 1; }
         shownKey = key;
       }
-      shownIdx = want; dirty = false;
+      shownIdx = want; dirty = false; wipe = false;
       labels(p, a, tq);
       return true;
     }
     const h = nearest(want);
+    // готового кадра ближе показанного нет: картинка стоит, а не прыгает назад
+    const best = Math.min(h >= 0 ? Math.abs(h - want) : 1e9, (() => { const q0 = pvNearest(want, -1); return q0 >= 0 ? Math.abs(q0 - want) : 1e9; })());
+    if (!wipe && shownIdx >= 0 && best >= Math.abs(shownIdx - want)) { labels(p, shownIdx, 0); return false; }
     // чёткий кадр рядом с нужным: он; иначе черновой, если он ближе; иначе заставка
     const q = h >= 0 && Math.abs(h - want) <= PV_GAP ? -1 : pvNearest(want, h);
     if (q >= 0) {
@@ -380,32 +401,53 @@ function draw(p) {
     } else if (poster && dirty) ctx.drawImage(poster, rect.x, rect.y, rect.w, rect.h);
   }
   if (i >= 0) shownIdx = i;
-  dirty = false;
+  dirty = false; if (i >= 0) wipe = false;
   labels(p, i, 0);
   return i === want;
 }
 
 // подписи идут по координатам того кадра, который сейчас на экране; между кадрами координаты смешиваются так же, как картинка
+// чип ставится над точкой на ножке; если место занято другим чипом или точкой, пробуем другую сторону и другую длину ножки
+const STEMS = phone ? [43, 24, 72] : [55, 32, 90];
+const CHIP_H = phone ? 24 : 28, TOP_SAFE = 72, EDGE = 12, GAP = 6;
+const hit = (a, b) => a[0] < b[2] + GAP && a[2] + GAP > b[0] && a[1] < b[3] + GAP && a[3] + GAP > b[1];
 function labels(p, i, t) {
   const sx = vw / (video ? vw : canvas.width), sy = vh / (video ? vh : canvas.height);
   const r = video ? cover(vw, vh) : rect;
+  const vis = [];
   for (const el of labelEls) {
     const L = set.labels && set.labels[el.dataset.k];
     const on = !!L && i >= 0 && p >= data.at[el.dataset.k] && p < LABEL_OFF;
-    if (on) {
-      const j = Math.min(L.length - 1, i + 1);
-      const lx = L[i][0] + (L[j][0] - L[i][0]) * t, ly = L[i][1] + (L[j][1] - L[i][1]) * t;
-      const x = (r.x + lx * r.w) * sx, y = (r.y + ly * r.h) * sy;
-      el.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`;
-      // подпись не влезает справа: ставим её слева от линии
-      const tw = el._tw || (el._tw = el.firstElementChild.offsetWidth);
-      // чип начинается от линии: не влезает справа — ставим его влево от линии
-      const flip = x + tw > vw - 16;
-      el.classList.toggle('flip', flip);
-      // стены закрыли каркас: точка становится полой — каркас внутри
-      el.classList.toggle('in', el.dataset.k === 'frame' && p >= STAGE_START[3]);
-      el.classList.toggle('on', x > 16 && x < vw - 16 && y > 72 && y < vh - 16 && (!flip || x - tw > 16));
-    } else el.classList.remove('on');
+    if (!on) { el.classList.remove('on'); continue; }
+    const j = Math.min(L.length - 1, i + 1);
+    const lx = L[i][0] + (L[j][0] - L[i][0]) * t, ly = L[i][1] + (L[j][1] - L[i][1]) * t;
+    const x = (r.x + lx * r.w) * sx, y = (r.y + ly * r.h) * sy;
+    if (x < EDGE || x > vw - EDGE || y < TOP_SAFE || y > vh - 16) { el.classList.remove('on'); continue; }
+    el.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`;
+    // стены закрыли каркас: точка становится полой — каркас внутри
+    el.classList.toggle('in', el.dataset.k === 'frame' && p >= STAGE_START[3]);
+    vis.push({ el, x, y, tw: el._tw || (el._tw = el.firstElementChild.offsetWidth) });
+  }
+  // верхние точки раскладываем первыми: над ними меньше места
+  vis.sort((a, b) => a.y - b.y);
+  const busy = vis.map((v) => [v.x - 8, v.y - 8, v.x + 8, v.y + 8]);
+  for (const v of vis) {
+    const cand = [];
+    if (v.el._c) cand.push(v.el._c);
+    for (const s of STEMS) for (const f of [false, true]) cand.push([s, f]);
+    let pick = null;
+    for (const [s, f] of cand) {
+      const x0 = f ? v.x + 1 - v.tw : v.x - 1, y1 = v.y - 9 - s;
+      const box = [x0, y1 - CHIP_H, x0 + v.tw, y1], stem = [v.x - 2, y1, v.x + 2, v.y - 9];
+      if (box[0] < EDGE || box[2] > vw - EDGE || box[1] < TOP_SAFE) continue;
+      if (busy.some((q) => hit(box, q) || hit(stem, q) && !(q[0] === v.x - 8 && q[1] === v.y - 8))) continue;
+      pick = [s, f, box, stem]; break;
+    }
+    if (!pick) { v.el.classList.remove('on'); v.el._c = null; continue; }
+    const [s, f, box, stem] = pick;
+    busy.push(box, stem);
+    if (!v.el._c || v.el._c[0] !== s || v.el._c[1] !== f) { v.el._c = [s, f]; v.el.style.setProperty('--st', s + 'px'); v.el.classList.toggle('flip', f); }
+    v.el.classList.add('on');
   }
 }
 

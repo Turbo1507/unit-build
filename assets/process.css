@@ -70,3 +70,13 @@
   .wow-pin{height:100lvh}
   .wow-ui{bottom:auto;height:100svh}
 }
+
+/* 02.12 длина ножки чипа своя у каждой подписи: чипы не налезают друг на друга и на точки */
+.wow .lbl{--st:55px}
+.wow .lbl-t{bottom:calc(var(--st) + 9px)}
+.wow .lbl::after{height:var(--st)}
+@media (max-width:599px){
+  .wow .lbl{--st:43px}
+  .wow .lbl-t{bottom:calc(var(--st) + 9px)}
+  .wow .lbl::after{height:var(--st)}
+}
