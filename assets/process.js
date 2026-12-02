@@ -13,7 +13,7 @@ const LABEL_OFF = 2;            // выноски держим до конца �
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const STAGE_START = [0, 0.12, 0.47, 0.8];
 // каждому этапу равная доля прокрутки: короткий по ролику «Design» не пролетает за один взмах
-const STAGE_U = [0, 0.25, 0.5, 0.75, 1];
+const STAGE_U = [0, 0.16, 0.5, 0.8, 1];  // скорость ролика на всех этапах почти одна: после «Design» не срывается вперёд
 const toP = (u) => { for (let i = 0; i < 4; i++) if (u <= STAGE_U[i + 1]) return STAGE_START[i] + (u - STAGE_U[i]) / (STAGE_U[i + 1] - STAGE_U[i]) * ((STAGE_START[i + 1] || 1) - STAGE_START[i]); return 1; };
 const EASE_MS = 40;            // постоянная времени догона прокрутки
 // потолок распакованных кадров в памяти: больше там, где браузер говорит, что памяти много
@@ -45,7 +45,7 @@ const BASE = root.dataset.base || '';
 function boot() {
   if (data !== undefined) return;
   data = null;
-  fetch(BASE + 'frames/frames.json?v=11').then((r) => r.json()).then((d) => {
+  fetch(BASE + 'frames/frames.json?v=13').then((r) => r.json()).then((d) => {
   for (const k of ['desk', 'mob']) {
     const s = d[k]; if (!s) continue;
     if (s.poster) s.poster = BASE + s.poster;
@@ -354,7 +354,8 @@ function draw(p) {
   } else {
     // оба соседних чётких кадра готовы: показываем смесь по дробной части прокрутки, движение идёт без ступенек
     const fp = p * (set.n - 1), a = Math.min(set.n - 2, Math.floor(fp)), t = fp - a;
-    const tq = Math.round(t * 16) / 16;
+    // смесь двух кадров только в движении; остановился — целый кадр, без двойного контура
+    const tq = cur !== goal ? Math.round(t * 16) / 16 : Math.round(t);
     if (cache.has(a) && cache.has(a + 1)) {
       const key = 'h' + a + ':' + tq;
       if (key !== shownKey || dirty) {
