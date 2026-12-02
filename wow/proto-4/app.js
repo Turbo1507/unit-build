@@ -18,7 +18,8 @@ const toP = (u) => { for (let i = 0; i < 4; i++) if (u <= STAGE_U[i + 1]) return
 const EASE_MS = 40;            // постоянная времени догона прокрутки
 // потолок распакованных кадров в памяти: больше там, где браузер говорит, что памяти много
 const phone = innerWidth < 700;
-const CACHE_BYTES = phone ? 200e6 : (navigator.deviceMemory || 0) >= 8 ? 320e6 : 200e6;
+// iPhone тормозит, когда распакованных кадров больше ~150 МБ: на телефоне держим меньше, ролик с GOP 12
+const CACHE_BYTES = phone ? 150e6 : (navigator.deviceMemory || 0) >= 8 ? 320e6 : 200e6;
 // пока зритель не у блока, ролик качается одним потоком в фоне, у блока двумя
 const NET_PARALLEL = 2;
 // черновой кадр показываем, только если чёткого нет ближе этого числа кадров: иначе картинка мигает мылом
@@ -45,7 +46,7 @@ const BASE = root.dataset.base || '';
 function boot() {
   if (data !== undefined) return;
   data = null;
-  fetch(BASE + 'frames/frames.json?v=13').then((r) => r.json()).then((d) => {
+  fetch(BASE + 'frames/frames.json?v=14').then((r) => r.json()).then((d) => {
   for (const k of ['desk', 'mob']) {
     const s = d[k]; if (!s) continue;
     if (s.poster) s.poster = BASE + s.poster;
