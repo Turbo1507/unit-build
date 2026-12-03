@@ -202,3 +202,20 @@
     if (on) { var f = m.querySelector('select,input'); if (f) f.focus({ preventScroll: true }); }
   });
 })();
+
+// появление при прокрутке (как на BSO): заголовки и лиды по одному, сетки карточек целиком, карточки внутри по очереди
+(function () {
+  if (!('IntersectionObserver' in window)) { document.documentElement.classList.remove('js'); return; }
+  var one = document.querySelectorAll('.sec .h2, .sec .lead, .facts, .gc');
+  var grp = document.querySelectorAll('.media, .prj-list, .stages, .upd-list, .team, .gc-grid, .ints');
+  var io = new IntersectionObserver(function (es) {
+    es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
+  }, { threshold: 0.14 });
+  [].forEach.call(one, function (el) { el.classList.add('rv'); io.observe(el); });
+  [].forEach.call(grp, function (el) {
+    el.classList.add('rv-g');
+    // шаг задержки внутри видимого ряда, не больше четырёх
+    [].forEach.call(el.children, function (c, i) { c.style.setProperty('--i', i % 4); });
+    io.observe(el);
+  });
+})();

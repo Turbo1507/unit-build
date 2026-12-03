@@ -411,3 +411,9 @@ a.gc-card:active{background:var(--line)}
   .vh-720 .upd:first-child .upd-meta{--mt:16px}
   .vh-720 .gc-photo{aspect-ratio:3/1;margin-top:8px}
 }
+
+/* появление при прокрутке, как на BSO: заголовок и лид всплывают, карточки в сетке по очереди. Прячется только при html.js */
+html.js .rv,html.js .rv-g>*{opacity:0;transform:translateY(24px);transition:opacity .7s cubic-bezier(.22,.61,.36,1),transform .7s cubic-bezier(.22,.61,.36,1)}
+html.js .rv-g>*{transition-delay:calc(var(--i,0)*80ms)}
+html.js .rv.in,html.js .rv-g.in>*{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){html.js .rv,html.js .rv-g>*{opacity:1;transform:none;transition:none}}
