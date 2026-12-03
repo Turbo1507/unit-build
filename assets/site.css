@@ -5,12 +5,12 @@
 :root{
   --blue:#0433ff;--ink:#141414;--ink-2:#5c5c5c;--grey:#f4f4f4;--line:#e6e6e6;--dash:#a8a8a8;--white:#fff;--err:#c8102e;--ph:#e6e6e6;--ph-i:#a3a3a3;
   --gutter:56px;--container:min(1600px,100% - 2*var(--gutter));
-  --sec:clamp(56px,34.67px + 5.926vw,120px);
-  --gap:24px;--grp:40px;--r:16px;
+  --sec:clamp(112px,81px + 8.263vw,200px);
+  --gap:24px;--grp:clamp(40px,34.37px + 1.502vw,56px);--r:16px;
   --vh:1vh;--lvh:1vh;
 }
 @media (max-width:1023px){:root{--gutter:32px}}
-@media (max-width:599px){:root{--gutter:16px;--gap:8px;--grp:32px;--r:12px}}
+@media (max-width:599px){:root{--gutter:16px;--gap:12px;--r:12px}}
 
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{overflow-x:clip}
@@ -109,7 +109,7 @@ fieldset{border:0;min-width:0}
 .sec-near{padding-top:var(--grp)}
 .sec[tabindex="-1"]:focus{outline:none}
 .h2{--fs:clamp(32px,25.33px + 1.852vw,52px);--lh:var(--fs);font-weight:500;letter-spacing:-.015em}
-.lead{--fs:clamp(18px,16.67px + .37vw,22px);--lh:calc(var(--fs)*1.25);--mt:clamp(16px,13.33px + .741vw,24px);color:var(--ink-2);max-width:46em}
+.lead{--fs:clamp(18px,16.67px + .37vw,22px);--lh:calc(var(--fs)*1.25);--mt:clamp(24px,21.18px + .751vw,32px);color:var(--ink-2);max-width:46em}
 h3.t{--fs:clamp(22px,20.33px + .463vw,27px);--lh:calc(var(--fs)*1.05);font-weight:500;letter-spacing:-.01em}
 
 /* метка на фото и место под будущее фото */
@@ -339,7 +339,6 @@ h3.t{--fs:clamp(22px,20.33px + .463vw,27px);--lh:calc(var(--fs)*1.05);font-weigh
 .hero-p{--mt:16px}
 .hero h1{--fs:clamp(44px,30.67px + 3.704vw,80px)}
 /* телефон: больше воздуха между секциями */
-@media (max-width:599px){:root{--sec:60px}}
 .facts+.stages{margin-top:24px}
 /* новости на телефоне — список: миниатюра слева, текст справа */
 @media (max-width:599px){
@@ -354,7 +353,6 @@ h3.t{--fs:clamp(22px,20.33px + .463vw,27px);--lh:calc(var(--fs)*1.05);font-weigh
 }
 /* производство на телефоне — сетка 2×2 */
 @media (max-width:599px){
-  .media{gap:8px}
   .media .tile{aspect-ratio:4/5;padding:16px}
   .tile-c{--fs:14px;--lh:18px}
 }
