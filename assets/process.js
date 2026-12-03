@@ -18,7 +18,7 @@ const toP = (u) => { for (let i = 0; i < 4; i++) if (u <= STAGE_U[i + 1]) return
 const EASE_MS = 40;            // постоянная времени догона прокрутки
 // предел скорости сцены (доля блока в секунду): быстрее распаковщик не успевает, картинка рвётся;
 // прокрутку страницы не трогаем (остановки scroll-snap в iOS откидывали к началу блока): ограничена только картинка
-const MAX_RATE = innerWidth < 700 ? 0.25 : 0.2;
+const MAX_RATE = innerWidth < 700 ? 0.25 : 0.3;
 let freeUntil = 0;
 // потолок распакованных кадров в памяти: больше там, где браузер говорит, что памяти много
 const phone = innerWidth < 700;
@@ -258,13 +258,17 @@ function pump() {
   // текущая группа и по одной с каждой стороны: при смене направления кадры уже готовы
   const keep = Math.max(3, Math.floor(maxFrames / src.gop));
   // распаковываем только то, что влезает целиком, иначе группы кадров выталкивают друг друга по кругу
-  const reach = (keep - 1) >> 1;
-  const i = nextGop((k) => gopBuf[k] && !gopDone[k] && Math.abs(k - c) <= reach);
+  // картинка едет: окно сдвинуто вперёд по ходу (позади ничего, впереди keep-1 групп); стоит: поровну с обеих сторон
+  const moving = cur !== goal;
+  const lo = moving ? (dir > 0 ? 0 : keep - 1) : (keep - 1) >> 1, hi = moving ? (dir > 0 ? keep - 1 : 0) : (keep - 1) >> 1;
+  const inWin = (k) => k >= c - lo && k <= c + hi;
+  const i = nextGop((k) => gopBuf[k] && !gopDone[k] && inWin(k));
   if (i < 0) return;
-  // лишние GOP выбрасываем, начиная с самых дальних
-  const have = gopDone.map((v, k) => (v ? k : -1)).filter((k) => k >= 0).sort((x, y) => Math.abs(y - c) - Math.abs(x - c));
+  // лишние GOP выбрасываем: сначала вне окна, потом самые дальние
+  const mid = c + (hi - lo) / 2;
+  const have = gopDone.map((v, k) => (v ? k : -1)).filter((k) => k >= 0).sort((x, y) => (inWin(x) - inWin(y)) || Math.abs(y - mid) - Math.abs(x - mid));
   while (have.length >= keep) drop(have.shift());
-  makeRoom(src.gop, i);
+  makeRoom(src.gop, c); // место освобождаем вдали от картинки, кадр на экране не трогаем
   job = i; gopDone[i] = true;
   const g = gops[i], buf = gopBuf[i], e = epoch;
   for (let k = g.a; k <= g.b; k++) {
