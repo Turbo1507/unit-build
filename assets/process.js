@@ -516,10 +516,14 @@ function frame(t) {
   if (cur !== goal) {
     dir = goal > cur ? 1 : -1;
     let step = (goal - cur) * (1 - Math.exp(-dt / EASE_MS));
-    // кадр под прокруткой уже распакован: картинка идёт за прокруткой без предела; иначе не быстрее распаковки
-    const ready = cache.has(Math.round(goal * (set.n - 1)));
-    const lim = (ready ? 3 : MAX_RATE) * dt / 1000 * (performance.now() < freeUntil ? 4 : 1);
+    // следующий кадр по пути уже распакован: картинка идёт за прокруткой почти без предела; иначе не быстрее распаковки
+    const boost = performance.now() < freeUntil ? 4 : 1;
+    let lim = 3 * dt / 1000 * boost;
     if (Math.abs(step) > lim) step = Math.sign(step) * lim;
+    if (!cache.has(Math.round((cur + step) * (set.n - 1)))) {
+      lim = MAX_RATE * dt / 1000 * boost;
+      if (Math.abs(step) > lim) step = Math.sign(step) * lim;
+    }
     cur += step;
     if (Math.abs(goal - cur) < 0.0002) cur = goal;
   }
