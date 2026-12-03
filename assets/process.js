@@ -516,7 +516,9 @@ function frame(t) {
   if (cur !== goal) {
     dir = goal > cur ? 1 : -1;
     let step = (goal - cur) * (1 - Math.exp(-dt / EASE_MS));
-    const lim = MAX_RATE * dt / 1000 * (performance.now() < freeUntil ? 4 : 1);
+    // кадр под прокруткой уже распакован: картинка идёт за прокруткой без предела; иначе не быстрее распаковки
+    const ready = cache.has(Math.round(goal * (set.n - 1)));
+    const lim = (ready ? 3 : MAX_RATE) * dt / 1000 * (performance.now() < freeUntil ? 4 : 1);
     if (Math.abs(step) > lim) step = Math.sign(step) * lim;
     cur += step;
     if (Math.abs(goal - cur) < 0.0002) cur = goal;
