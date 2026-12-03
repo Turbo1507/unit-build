@@ -17,7 +17,7 @@ const STAGE_U = [0, 0.16, 0.5, 0.8, 1];  // скорость ролика на �
 const toP = (u) => { for (let i = 0; i < 4; i++) if (u <= STAGE_U[i + 1]) return STAGE_START[i] + (u - STAGE_U[i]) / (STAGE_U[i + 1] - STAGE_U[i]) * ((STAGE_START[i + 1] || 1) - STAGE_START[i]); return 1; };
 const EASE_MS = 40;            // постоянная времени догона прокрутки
 // предел скорости сцены (доля блока в секунду): быстрее распаковщик не успевает, картинка рвётся;
-// одним взмахом блок не пролетает: прокрутка останавливается на каждом этапе (scroll-snap-stop), см. snaps
+// прокрутку страницы не трогаем (остановки scroll-snap в iOS откидывали к началу блока): ограничена только картинка
 const MAX_RATE = innerWidth < 700 ? 0.25 : 0.2;
 let freeUntil = 0;
 // потолок распакованных кадров в памяти: больше там, где браузер говорит, что памяти много
@@ -373,7 +373,7 @@ function resize() {
     // тот же файл, другой размер холста: скачанное остаётся, распакованное пересобираем
     gen++; cache.forEach((b) => b.close()); cache = new Map(); gopDone.fill(false); gopKey.fill(false); shownIdx = -1; pump();
   }
-  place(); placeSnaps();
+  place();
   dirty = true; wipe = true; request();
 }
 
@@ -495,17 +495,6 @@ const fromP = (p) => { for (let i = 0; i < 4; i++) { const a = STAGE_START[i], b
 // переход по ссылке или к этапу — прокрутка без ограничения
 document.addEventListener('click', (e) => { if (e.target.closest('a[href^="#"]')) freeUntil = performance.now() + 2500; }, true);
 
-// точки остановки прокрутки: начало блока, начало каждого этапа, конец блока
-const snaps = [0, STAGE_U[1] + 0.02, STAGE_U[2] + 0.02, STAGE_U[3] + 0.02, 1].map(() => {
-  const el = document.createElement('i'); el.className = 'wow-snap'; el.setAttribute('aria-hidden', 'true'); root.appendChild(el); return el;
-});
-function placeSnaps() {
-  const span = root.offsetHeight - pin.clientHeight, pad = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
-  [0, STAGE_U[1] + 0.02, STAGE_U[2] + 0.02, STAGE_U[3] + 0.02, 1].forEach((u, i) => { snaps[i].style.top = Math.round(u * span + pad) + 'px'; });
-}
-
-placeSnaps();
-
 function readScroll() {
   if (reduce) return 1;
   const r = root.getBoundingClientRect();
@@ -554,7 +543,7 @@ let lastW = innerWidth;
 addEventListener('resize', () => {
   // высота сцены зависит от --vh, а она меняется только вместе с шириной
   if (innerWidth === lastW && pin.clientHeight === vh) return;
-  lastW = innerWidth; placeSnaps(); resize();
+  lastW = innerWidth; resize();
 });
 
 // замеры: время кадра и отставание показанного кадра от целевого

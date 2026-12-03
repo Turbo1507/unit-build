@@ -82,6 +82,3 @@
 .wow .lbl .lbl-t,.wow .lbl.flip .lbl-t{left:var(--cx,-1px);right:auto}
 
 /* остановки прокрутки на этапах сцены: быстрый взмах не пролетает блок, а встаёт на следующем этапе */
-html{scroll-snap-type:y proximity}
-.wow-snap{position:absolute;left:0;width:1px;height:1px;scroll-snap-align:start;scroll-snap-stop:always;pointer-events:none;visibility:hidden}
-@media (prefers-reduced-motion:reduce){html{scroll-snap-type:none}}
