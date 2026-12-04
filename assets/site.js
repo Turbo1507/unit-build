@@ -65,7 +65,7 @@
   if (!form) return;
   var d = form.dataset, el = form.elements;
   var btn = form.querySelector('button[type=submit]'), note = document.getElementById('leadNote');
-  var ok = document.getElementById('leadOk'), again = document.getElementById('leadAgain');
+  var ok = document.getElementById('leadOk');
   var busy = false;
 
   function mark(inp, msg) {
@@ -138,10 +138,6 @@
       .then(function () { clearTimeout(stop); busy = false; btn.disabled = false; label(); });
   });
 
-  again.addEventListener('click', function () {
-    form.classList.remove('is-done'); ok.hidden = true; say(''); label();
-    el.name.focus();
-  });
 })();
 
 /* переход по якорю: блок, который влезает в экран, встаёт целиком, ближе к середине, но не выше своего фона;

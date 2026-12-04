@@ -297,14 +297,7 @@
             <div class="more" id="lfMore">
               <div class="f">
                 <label class="t" for="lfType">Project type</label>
-                <select id="lfType" name="type">
-                  <option value="">Not selected</option>
-                  <option>Private villa</option>
-                  <option>Several villas</option>
-                  <option>Residential complex</option>
-                  <option>Hotel</option>
-                  <option>Other</option>
-                </select>
+                <input id="lfType" name="type" type="text" maxlength="80">
               </div>
               <div class="f">
                 <label class="t" for="lfStage">Project stage</label>
@@ -345,7 +338,6 @@
           <div class="form-ok" id="leadOk" hidden>
             <h3 class="t" tabindex="-1">Thank you, your request has been received</h3>
             <p class="t">We’ll get back to&nbsp;you to&nbsp;talk through what comes next</p>
-            <button class="btn btn-line" type="button" id="leadAgain">Send another request</button>
           </div>
         </form>
       </div>
@@ -366,7 +358,7 @@
     </nav>
   </div>
 </footer>
-<script src="assets/site.js?v=4" defer></script>
+<script src="assets/site.js?v=5" defer></script>
 <script src="assets/process.js?v=22" defer></script>
 </body>
 </html>
