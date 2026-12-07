@@ -30,7 +30,7 @@
 <link rel="preload" href="assets/fonts/hn-roman.woff2" as="font" type="font/woff2" crossorigin>
 <script src="assets/js-on.js"></script>
 <link rel="stylesheet" href="assets/site.css?v=13">
-<link rel="stylesheet" href="assets/process.css?v=7">
+<link rel="stylesheet" href="assets/process.css?v=8">
 </head>
 <body>
 <header class="hdr is-over">
@@ -85,7 +85,12 @@
 
   <section class="wow" id="process" aria-label="Process" data-base="assets/process/">
     <div class="wow-pin">
-      <canvas class="wow-canvas" id="wow-canvas" role="img" aria-label="A two-storey villa in the jungle assembled from the steel frame to the finished house"></canvas>
+      <div class="wow-media" role="img" aria-label="A two-storey villa in the jungle assembled from the steel frame to the finished house">
+        <picture class="wow-still on" data-i="0"><source media="(max-aspect-ratio:3/4)" srcset="assets/process/stages/m-1.webp" width="900" height="1950"><img src="assets/process/stages/d-1.webp" width="1920" height="1080" alt="" decoding="async"></picture>
+        <picture class="wow-still" data-i="1"><source media="(max-aspect-ratio:3/4)" srcset="assets/process/stages/m-2.webp" width="900" height="1950"><img src="assets/process/stages/d-2.webp" width="1920" height="1080" alt="" loading="lazy" decoding="async"></picture>
+        <picture class="wow-still" data-i="2"><source media="(max-aspect-ratio:3/4)" srcset="assets/process/stages/m-3.webp" width="900" height="1950"><img src="assets/process/stages/d-3.webp" width="1920" height="1080" alt="" loading="lazy" decoding="async"></picture>
+        <picture class="wow-still" data-i="3"><source media="(max-aspect-ratio:3/4)" srcset="assets/process/stages/m-4.webp" width="900" height="1950"><img src="assets/process/stages/d-4.webp" width="1920" height="1080" alt="" loading="lazy" decoding="async"></picture>
+      </div>
       <div class="wow-scrim" aria-hidden="true"></div>
       <div class="wow-labels" id="wow-labels" aria-hidden="true">
         <span class="lbl" data-k="frame"><span class="lbl-t">Steel frame</span></span>
@@ -359,6 +364,6 @@
   </div>
 </footer>
 <script src="assets/site.js?v=5" defer></script>
-<script src="assets/process.js?v=22" defer></script>
+<script src="assets/process.js?v=23" defer></script>
 </body>
 </html>
