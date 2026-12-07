@@ -17,10 +17,12 @@
 .wow-labels{position:absolute;inset:0;pointer-events:none}
 .wow .lbl{--st:56px;position:absolute;left:0;top:0;width:0;height:0;opacity:0;transition:opacity .3s ease}
 .wow .lbl.on{opacity:1;transition-delay:.15s}
+/* перед роликом выноска гаснет сразу, без хвоста поверх движения */
+.wow .lbl:not(.on){transition:none}
 .wow .lbl::before{content:"";position:absolute;left:-6px;top:-6px;width:12px;height:12px;border-radius:50%;background:var(--blue);box-shadow:0 0 0 3px #fff,0 1px 8px rgba(0,0,0,.4)}
 .wow .lbl::after{content:"";position:absolute;left:-1px;bottom:9px;width:2px;height:var(--st);background:#fff;box-shadow:0 0 6px rgba(0,0,0,.35)}
 /* низ заглавных подписи на уровне верха линии */
-.wow .lbl-t{position:absolute;left:10px;bottom:calc(var(--st) + 9px - 18px*.26 - 4px);font-size:18px;line-height:20px;font-weight:500;color:#fff;white-space:nowrap;text-shadow:0 1px 8px rgba(0,0,0,.6)}
+.wow .lbl-t{position:absolute;left:10px;bottom:calc(var(--st) + 9px - 18px*.26 - 4px);font-size:18px;line-height:20px;font-weight:500;color:#fff;white-space:nowrap;text-shadow:0 1px 2px rgba(0,0,0,.75),0 0 12px rgba(0,0,0,.6)}
 .wow .lbl.flip .lbl-t{left:auto;right:10px}
 
 /* этапы на компьютере: список, текущий белый; номер и название стоят на одной базовой линии */
