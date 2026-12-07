@@ -55,10 +55,22 @@
   let near = false;
   function loadNext() {
     if (!near || still.matches) return;
+    // сначала все кадры этапов, ролики потом: без кадра этапу нечего показать, без ролика есть
+    if (!stills.every((_, i) => ready(i))) { eager(); return; }
     const v = clips.find((c) => !c.src);
     if (!v || clips.some((c) => c.src && !c.ready)) return;
     v.preload = 'auto'; v.src = v.dataset.src; v.load();
   }
+
+  /* ---------- кадры этапов ---------- */
+  const img = (i) => stills[i].querySelector('img');
+  const ready = (i) => img(i).complete && img(i).naturalWidth > 0;
+  // кадры начинают качаться вскоре после загрузки страницы, а не когда блок уже на экране
+  function eager() { stills.forEach((p, i) => { if (img(i).loading !== 'eager') img(i).loading = 'eager'; }); }
+  stills.forEach((p, i) => img(i).addEventListener('load', () => { loadNext(); if (target === i && shown !== i && !playing) showStill(i); }));
+  const saveData = !!(navigator.connection && navigator.connection.saveData);
+  const early = () => { if (!saveData) setTimeout(eager, 1200); };
+  if (document.readyState === 'complete') early(); else addEventListener('load', early, { once: true });
 
   /* ---------- выноски ---------- */
   function placeLabels(i) {
@@ -81,6 +93,8 @@
   /* ---------- показ этапа ---------- */
   let shown = 0, target = 0, playing = null, guard = 0;
   function showStill(i) {
+    // кадр ещё не пришёл: остаётся предыдущий, сменится по загрузке
+    if (!ready(i)) { eager(); return; }
     stills.forEach((p, k) => p.classList.toggle('on', k === i));
     shown = i;
     placeLabels(i);
@@ -153,7 +167,7 @@
 
   new IntersectionObserver((es) => {
     near = es.some((e) => e.isIntersecting);
-    if (near) loadNext();
+    if (near) { eager(); loadNext(); }
   }, { rootMargin: '0px 0px 100% 0px' }).observe(root);
 
   // смена ширины или поворот: выноски на место, ролики под новую форму экрана
