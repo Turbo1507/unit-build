@@ -215,3 +215,39 @@
     io.observe(el);
   });
 })();
+
+(function () {
+  function addBar(track) {
+    var box = document.createElement('div');
+    box.className = 'sbar';
+    box.setAttribute('aria-hidden', 'true');
+    box.innerHTML = '<span class="sbar-in"><i></i></span>';
+    track.after(box);
+    var line = box.firstChild, thumb = line.firstChild;
+    function max() { return track.scrollWidth - track.clientWidth; }
+    function sync() {
+      var m = max(), part = Math.min(1, track.clientWidth / track.scrollWidth);
+      var pos = m > 0 ? Math.min(1, track.scrollLeft / m) : 0;
+      thumb.style.width = part * 100 + '%';
+      thumb.style.left = pos * (1 - part) * 100 + '%';
+    }
+    function rebuild() { box.hidden = max() < 2; sync(); }
+    function seek(e) {
+      var r = line.getBoundingClientRect(), tw = thumb.getBoundingClientRect().width;
+      var p = Math.max(0, Math.min(1, (e.clientX - r.left - tw / 2) / Math.max(1, r.width - tw)));
+      track.scrollTo({ left: p * max() });
+    }
+    box.addEventListener('pointerdown', function (e) { box.setPointerCapture(e.pointerId); track.style.scrollSnapType = 'none'; seek(e); });
+    box.addEventListener('pointermove', function (e) { if (box.hasPointerCapture(e.pointerId)) seek(e); });
+    function up() { track.style.scrollSnapType = ''; }
+    box.addEventListener('pointerup', up);
+    box.addEventListener('pointercancel', up);
+    var raf = 0;
+    track.addEventListener('scroll', function () { cancelAnimationFrame(raf); raf = requestAnimationFrame(sync); }, { passive: true });
+    var w = innerWidth;
+    addEventListener('resize', function () { if (innerWidth !== w) { w = innerWidth; rebuild(); } });
+    addEventListener('load', rebuild);
+    rebuild();
+  }
+  [].forEach.call(document.querySelectorAll('.rail'), addBar);
+})();

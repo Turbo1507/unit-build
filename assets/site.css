@@ -6,11 +6,11 @@
   --blue:#0433ff;--ink:#141414;--ink-2:#5c5c5c;--grey:#f4f4f4;--line:#e6e6e6;--dash:#a8a8a8;--white:#fff;--err:#c8102e;--ph:#e6e6e6;--ph-i:#a3a3a3;
   --gutter:56px;--container:min(1600px,100% - 2*var(--gutter));
   --sec:clamp(112px,81px + 8.263vw,200px);
-  --gap:24px;--grp:clamp(40px,34.37px + 1.502vw,56px);--r:16px;
+  --gap:24px;--grp:clamp(40px,34.37px + 1.502vw,56px);--r:16px;--ri:8px;
   --vh:1vh;--lvh:1vh;
 }
 @media (max-width:1023px){:root{--gutter:32px}}
-@media (max-width:599px){:root{--gutter:16px;--gap:12px;--r:12px}}
+@media (max-width:599px){:root{--gutter:16px;--gap:12px;--r:12px;--ri:6px}}
 
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{overflow-x:clip}
@@ -114,7 +114,7 @@ h3.t{--fs:clamp(22px,20.33px + .463vw,27px);--lh:calc(var(--fs)*1.05);font-weigh
 
 /* метка на фото и место под будущее фото */
 .tag{position:absolute;left:16px;top:16px;display:inline-flex;align-items:center;height:32px;padding:0 12px;border-radius:6px;background:rgba(255,255,255,.92);color:var(--ink);font-size:14px;font-weight:500;line-height:14px;white-space:nowrap}
-.ph{display:grid;place-items:center;border-radius:calc(var(--r) - 8px);background:var(--ph);color:var(--ph-i)}
+.ph{display:grid;place-items:center;border-radius:var(--ri);background:var(--ph);color:var(--ph-i)}
 .ph-i{width:32px;height:32px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
 
 /* на телефоне ряды карточек листаются вбок */
@@ -149,7 +149,7 @@ h3.t{--fs:clamp(22px,20.33px + .463vw,27px);--lh:calc(var(--fs)*1.05);font-weigh
 /* проекты: фото вписано в карточку, кнопка внизу */
 .prj-list,.grp-list,.upd-list,.ints,.stages{display:grid;gap:var(--gap);margin-top:var(--grp)}
 .prj,.upd,.stg,.per{display:flex;flex-direction:column;background:var(--white);border-radius:var(--r);padding:8px 8px 32px}
-.prj-photo,.upd-photo{position:relative;border-radius:calc(var(--r) - 8px);overflow:clip;background:#d9d9d9}
+.prj-photo,.upd-photo{position:relative;border-radius:var(--ri);overflow:clip;background:#d9d9d9}
 .prj-photo{aspect-ratio:4/3}
 /* на компьютере карточки ниже, чтобы блок с заголовком входил в экран целиком */
 @media (min-width:768px){.prj-photo{aspect-ratio:3/2}}
@@ -208,7 +208,7 @@ h3.t{--fs:clamp(22px,20.33px + .463vw,27px);--lh:calc(var(--fs)*1.05);font-weigh
 .co-list{display:grid;gap:24px;margin-top:24px}
 .ppl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--gap)}
 .per .ph,.per-photo{aspect-ratio:1}
-.per-photo{border-radius:calc(var(--r) - 8px);overflow:clip;background:var(--ph)}
+.per-photo{border-radius:var(--ri);overflow:clip;background:var(--ph)}
 .per-photo img{width:100%;height:100%;object-fit:cover}
 @media (min-width:600px) and (max-width:1023px){.co-list{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (min-width:1024px){.team{grid-template-columns:calc((100% - 3*var(--gap))/4) minmax(0,1fr)}}
@@ -305,12 +305,12 @@ h3.t{--fs:clamp(22px,20.33px + .463vw,27px);--lh:calc(var(--fs)*1.05);font-weigh
 @media (hover:hover) and (max-width:599px){.more-btn:hover{color:var(--ink)}}
 .more-btn:active{color:var(--ink)}
 
-/* переход из карточки: синяя ссылка со стрелкой, нажимается вся карточка */
-.lnk{--fs:16px;--lh:20px;--mt:32px;display:flex;align-items:center;gap:12px;justify-self:start;align-self:end;color:var(--blue);font-weight:500;transition:color .3s ease}
-.lnk::after{content:"";width:8px;height:8px;margin-left:-2px;border:solid currentColor;border-width:1.5px 1.5px 0 0;transform:rotate(45deg)}
+/* переход из карточки: серая кнопка-чип, нажимается вся карточка */
+.lnk{--mt:32px;margin-top:var(--mt);display:inline-flex;align-items:center;justify-self:start;height:44px;padding:.198em 16px 0;border-radius:10px;background:var(--grey);color:var(--ink);font-size:14px;font-weight:500;line-height:18px;white-space:nowrap;transition:background-color .3s ease,color .3s ease}
 .lnk::before{content:"";position:absolute;inset:0;z-index:1}
-@media (hover:hover){.prj:hover .lnk{color:var(--ink)}}
-.prj:active .lnk{color:var(--ink)}
+@media (hover:hover){.prj:hover .lnk{background:var(--blue);color:var(--white)}}
+.prj:active .lnk{background:var(--blue);color:var(--white)}
+.lnk:focus-visible{outline-offset:3px}
 @media (max-width:599px){.lnk{--mt:24px}}
 /* данные ещё не пришли: серая полоска высотой с заглавные вместо повторяющегося «To be added» */
 .pend{position:relative;user-select:none}
@@ -374,7 +374,7 @@ a.gc-card:active{background:var(--line)}
 .gc-in h3{--fs:20px;--lh:22px}
 .gc-sub{--fs:14px;--lh:18px;--mt:8px;color:var(--ink-2)}
 .gc-in p{--fs:16px;--lh:20px;--mt:16px;color:var(--ink-2)}
-.gc-photo{position:relative;margin:24px 8px 8px;aspect-ratio:16/10;border-radius:calc(var(--r) - 12px);overflow:clip;background:var(--ph)}
+.gc-photo{position:relative;margin:24px 8px 8px;aspect-ratio:16/10;border-radius:6px;overflow:clip;background:var(--ph)}
 .gc-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 @media (max-width:1279px){.gc-photo{aspect-ratio:2/1}}
 /* планшет: карточки группы одним рядом, листаются вбок, блок входит в экран */
@@ -394,7 +394,7 @@ a.gc-card:active{background:var(--line)}
 @media (max-width:599px){
   .upd-list{gap:16px}
   .upd:first-child{flex-direction:column;align-items:stretch;gap:0;padding:8px 8px 24px;background:var(--white);border-radius:var(--r);overflow:clip}
-  .upd:first-child .upd-photo{width:auto;aspect-ratio:4/3;border-radius:calc(var(--r) - 8px)}
+  .upd:first-child .upd-photo{width:auto;aspect-ratio:4/3;border-radius:var(--ri)}
   .upd:first-child .upd-photo img{position:absolute;inset:0}
   .upd:first-child .upd-body{padding:0 16px}
   .upd:first-child .upd-meta{--mt:24px}
@@ -417,3 +417,18 @@ html.js .rv,html.js .rv-g>*{opacity:0;transform:translateY(24px);transition:opac
 html.js .rv-g>*{transition-delay:calc(var(--i,0)*80ms)}
 html.js .rv.in,html.js .rv-g.in>*{opacity:1;transform:none}
 @media (prefers-reduced-motion:reduce){html.js .rv,html.js .rv-g>*{opacity:1;transform:none;transition:none}}
+
+/* полоса прокрутки под лентами, как на unit.furniture: дорожка, по ней едет отрезок; тянется и нажимается */
+@media (max-width:767px){.rail{overflow-y:hidden}}
+@media (max-width:1023px){.gc-grid{overflow-y:hidden}}
+.sbar{position:relative;display:flex;align-items:center;height:24px;margin-top:16px;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+.sbar[hidden]{display:none}
+.sbar-in{position:relative;flex:1;height:2px;border-radius:2px;background:#bebebc}
+.sbar-in i{position:absolute;top:0;bottom:0;left:0;border-radius:2px;background:var(--ink);transition:background-color .2s}
+@media (hover:hover){.sbar:hover .sbar-in i{background:var(--blue)}}
+.sbar:active .sbar-in i{background:var(--blue)}
+@media (max-width:599px){.sbar{margin-top:12px}}
+/* полоса — ребёнок сетки с собственным gap: вычитаем его, чтобы зазор до карточек был тем же */
+.gc>.sbar{margin-top:-24px}
+.team>.sbar{margin-top:-4px}
+@media (max-width:599px){.gc>.sbar{margin-top:-12px}}
