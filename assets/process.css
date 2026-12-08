@@ -1,63 +1,36 @@
-/* блок Process: четыре остановки по скроллу, стили только внутри .wow */
-.wow{position:relative;height:calc(var(--vh)*360);margin-top:var(--sec);background:#1d2418;color:#fff}
-.wow-pin{position:sticky;top:0;height:calc(var(--lvh)*100);overflow:hidden}
-.wow-media{position:absolute;inset:0}
-.wow-still,.wow-clip{position:absolute;inset:0;width:100%;height:100%}
-.wow-still img,.wow-clip{width:100%;height:100%;object-fit:cover;display:block}
-.wow-still{opacity:0;transition:opacity .45s ease}
-.wow-still.on{opacity:1}
-/* ролик начинается с того же кадра, что стоит под ним: появляется без перехода */
-.wow-clip{opacity:0;pointer-events:none}
-.wow-clip.on{opacity:1}
-.wow-scrim{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(8,12,6,.55) 0,rgba(8,12,6,0) 240px),linear-gradient(90deg,rgba(8,12,6,.72) 0,rgba(8,12,6,.45) 30%,rgba(8,12,6,0) 54%)}
-.wow-ui{position:absolute;top:0;left:0;right:0;height:calc(var(--vh)*100);margin-inline:auto;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;padding:calc(64px + var(--grp)) 0 64px;pointer-events:none}
-.wow .h2{color:#fff;max-width:9em}
+/* блок Process: обычная секция без закрепления, четыре этапа строками.
+   Кадр этапа въехал в экран — один раз играет короткий ролик стройки от прошлого этапа к этому */
+.pr{display:grid;gap:var(--grp);margin-top:var(--grp)}
+.pr-row{display:grid;grid-template-columns:minmax(0,1fr);gap:24px;align-items:start}
+.pr-txt{display:grid;grid-template-columns:minmax(0,1fr);align-content:start}
+.pr-n{--fs:clamp(32px,25.33px + 1.852vw,52px);--lh:var(--fs);font-weight:500;letter-spacing:-.02em;color:var(--blue);font-variant-numeric:tabular-nums}
+.pr-s{--fs:clamp(22px,20.67px + .37vw,26px);--lh:calc(var(--fs)*1.15);--mt:16px;font-weight:500}
+@media (min-width:1024px){
+  .pr-row{grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:var(--gap)}
+  .pr-s{--mt:24px}
+}
 
-/* выноски как на чертеже: точка на детали, тонкая линия вверх, подпись без подложки; видны только на остановке */
-.wow-labels{position:absolute;inset:0;pointer-events:none}
-.wow .lbl{--st:56px;position:absolute;left:0;top:0;width:0;height:0;opacity:0;transition:opacity .3s ease}
-.wow .lbl.on{opacity:1;transition-delay:.15s}
-/* перед роликом выноска гаснет сразу, без хвоста поверх движения */
-.wow .lbl:not(.on){transition:none}
-.wow .lbl::before{content:"";position:absolute;left:-6px;top:-6px;width:12px;height:12px;border-radius:50%;background:var(--blue);box-shadow:0 0 0 3px #fff,0 1px 8px rgba(0,0,0,.4)}
-.wow .lbl::after{content:"";position:absolute;left:-1px;bottom:9px;width:2px;height:var(--st);background:#fff;box-shadow:0 0 6px rgba(0,0,0,.35)}
+.pr-m{position:relative;aspect-ratio:16/9;border-radius:var(--r);overflow:clip;isolation:isolate;background:#d6d8d2}
+@media (max-width:599px){.pr-m{aspect-ratio:4/5}}
+.pr-still,.pr-clip{position:absolute;inset:0;width:100%;height:100%}
+.pr-still img,.pr-clip{width:100%;height:100%;object-fit:cover;display:block}
+.pr-own{transition:opacity .45s ease}
+/* до ролика виден прошлый этап, свой кадр спрятан */
+.pr-row.wait .pr-own{opacity:0}
+.pr-clip{opacity:0;pointer-events:none}
+.pr-clip.on{opacity:1}
+
+/* выноски как на чертеже: точка на детали, тонкая линия вверх, подпись без подложки; появляются после ролика */
+.pr-labels{position:absolute;inset:0;pointer-events:none}
+.pr .lbl{--st:56px;position:absolute;left:0;top:0;width:0;height:0;opacity:0;transition:opacity .3s ease .15s}
+.pr .lbl.on{opacity:1}
+.pr .lbl::before{content:"";position:absolute;left:-6px;top:-6px;width:12px;height:12px;border-radius:50%;background:var(--blue);box-shadow:0 0 0 3px #fff,0 1px 8px rgba(0,0,0,.4)}
+.pr .lbl::after{content:"";position:absolute;left:-1px;bottom:9px;width:2px;height:var(--st);background:#fff;box-shadow:0 0 6px rgba(0,0,0,.35)}
 /* низ заглавных подписи на уровне верха линии */
-.wow .lbl-t{position:absolute;left:10px;bottom:calc(var(--st) + 9px - 18px*.26 - 4px);font-size:18px;line-height:20px;font-weight:500;color:#fff;white-space:nowrap;text-shadow:0 1px 2px rgba(0,0,0,.75),0 0 12px rgba(0,0,0,.6)}
-.wow .lbl.flip .lbl-t{left:auto;right:10px}
-
-/* этапы на компьютере: список, текущий белый; номер и название стоят на одной базовой линии */
-.wow-steps{display:grid;gap:24px;pointer-events:auto}
-.wow-steps li{color:rgba(255,255,255,.62);cursor:pointer;transition:color .3s ease;-webkit-tap-highlight-color:transparent}
-@media (hover:hover){.wow-steps li:hover{color:#fff}}
-.wow-steps li:active{color:#fff}
-.wow-steps li:focus-visible{outline:2px solid #fff;outline-offset:4px;border-radius:4px}
-.wow-steps .lab{display:flex;align-items:flex-end;gap:16px}
-.wow-steps .s{--fs:24px;--lh:28px;font-weight:500}
-.wow-steps .n{--fs:14px;--lh:18px;width:20px;font-variant-numeric:tabular-nums}
-.wow-steps li.done{color:rgba(255,255,255,.75)}
-.wow-steps li.on{color:#fff}
-.wow-steps .bar{display:none}
-
-/* телефон стоя: заголовок сверху, внизу текущий этап крупно и четыре полоски, полоска этапа заполняется по скроллу */
+.pr .lbl-t{position:absolute;left:10px;bottom:calc(var(--st) + 9px - 18px*.26 - 4px);font-size:18px;line-height:20px;font-weight:500;color:#fff;white-space:nowrap;text-shadow:0 1px 2px rgba(0,0,0,.75),0 0 12px rgba(0,0,0,.6)}
+.pr .lbl.flip .lbl-t{left:auto;right:10px}
 @media (max-width:599px){
-  .wow{height:calc(var(--vh)*320)}
-  .wow-ui{padding:calc(64px + 24px) 0 32px}
-  .wow-scrim{background:linear-gradient(180deg,rgba(8,12,6,.72) 0,rgba(8,12,6,.3) 22%,rgba(8,12,6,0) 34%,rgba(8,12,6,0) 70%,rgba(8,12,6,.66) 100%)}
-  .wow-steps{position:relative;width:100%;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding-top:calc(24px*.72 + 16px)}
-  .wow-steps li{color:#fff}
-  .wow-steps .bar{display:block;position:relative;height:3px;border-radius:2px;background:rgba(255,255,255,.3);overflow:hidden}
-  .wow-steps .bar::after{content:"";position:absolute;inset:0;background:#fff;transform-origin:0 50%;transform:scaleX(var(--f,0))}
-  .wow-steps .lab{position:absolute;left:0;top:0;gap:12px;opacity:0;transition:opacity .3s ease;white-space:nowrap}
-  .wow-steps .s{--lh:24px}
-  .wow-steps .n{width:auto;color:rgba(255,255,255,.75)}
-  .wow-steps li.on .lab{opacity:1}
-  .wow .lbl{--st:44px}
-  .wow .lbl-t{font-size:15px;line-height:16px;bottom:calc(var(--st) + 9px - 15px*.26 - 3px)}
+  .pr .lbl{--st:44px}
+  .pr .lbl-t{font-size:15px;line-height:16px;bottom:calc(var(--st) + 9px - 15px*.26 - 3px)}
 }
-/* без анимации движения: блок обычной высоты, этапы переключаются нажатием */
-@media (prefers-reduced-motion:reduce){
-  .wow{height:auto}
-  .wow-pin{position:relative;height:calc(var(--vh)*100)}
-  .wow-still,.wow .lbl,.wow-steps li,.wow-steps .lab{transition:none}
-  .wow-steps .bar::after{transform:scaleX(var(--f,0))}
-}
+@media (prefers-reduced-motion:reduce){.pr-own,.pr .lbl{transition:none}}

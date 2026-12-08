@@ -30,7 +30,7 @@
 <link rel="preload" href="assets/fonts/hn-roman.woff2" as="font" type="font/woff2" crossorigin>
 <script src="assets/js-on.js"></script>
 <link rel="stylesheet" href="assets/site.css?v=13">
-<link rel="stylesheet" href="assets/process.css?v=9">
+<link rel="stylesheet" href="assets/process.css?v=10">
 </head>
 <body>
 <header class="hdr is-over">
@@ -83,30 +83,38 @@
     </div>
   </section>
 
-  <section class="wow" id="process" aria-label="Process" data-base="assets/process/">
-    <div class="wow-pin">
-      <div class="wow-media" role="img" aria-label="A two-storey villa in the jungle assembled from the steel frame to the finished house">
-        <picture class="wow-still on" data-i="0"><source media="(max-aspect-ratio:3/4)" srcset="assets/process/stages/m-1.webp" width="900" height="1950"><img src="assets/process/stages/d-1.webp" width="1920" height="1080" alt="" decoding="async"></picture>
-        <picture class="wow-still" data-i="1"><source media="(max-aspect-ratio:3/4)" srcset="assets/process/stages/m-2.webp" width="900" height="1950"><img src="assets/process/stages/d-2.webp" width="1920" height="1080" alt="" loading="lazy" decoding="async"></picture>
-        <picture class="wow-still" data-i="2"><source media="(max-aspect-ratio:3/4)" srcset="assets/process/stages/m-3.webp" width="900" height="1950"><img src="assets/process/stages/d-3.webp" width="1920" height="1080" alt="" loading="lazy" decoding="async"></picture>
-        <picture class="wow-still" data-i="3"><source media="(max-aspect-ratio:3/4)" srcset="assets/process/stages/m-4.webp" width="900" height="1950"><img src="assets/process/stages/d-4.webp" width="1920" height="1080" alt="" loading="lazy" decoding="async"></picture>
-      </div>
-      <div class="wow-scrim" aria-hidden="true"></div>
-      <div class="wow-labels" id="wow-labels" aria-hidden="true">
-        <span class="lbl" data-k="frame"><span class="lbl-t">Steel frame</span></span>
-        <span class="lbl" data-k="walls"><span class="lbl-t">Walls</span></span>
-        <span class="lbl" data-k="roof"><span class="lbl-t">Roof</span></span>
-        <span class="lbl" data-k="glazing"><span class="lbl-t">Glazing</span></span>
-      </div>
-      <div class="wow-ui container">
-        <h2 class="t h2">How the&nbsp;project moves forward</h2>
-        <ol class="wow-steps" id="wow-stages">
-          <li><span class="lab"><span class="t n">01</span><span class="t s">Design</span></span><span class="bar" aria-hidden="true"></span></li>
-          <li><span class="lab"><span class="t n">02</span><span class="t s">Engineering</span></span><span class="bar" aria-hidden="true"></span></li>
-          <li><span class="lab"><span class="t n">03</span><span class="t s">Construction</span></span><span class="bar" aria-hidden="true"></span></li>
-          <li><span class="lab"><span class="t n">04</span><span class="t s">Finishing</span></span><span class="bar" aria-hidden="true"></span></li>
-        </ol>
-      </div>
+  <section class="sec" id="process" aria-label="Process">
+    <div class="container">
+      <h2 class="t h2">How the&nbsp;project moves forward</h2>
+      <ol class="pr" data-base="assets/process/stages/">
+        <li class="pr-row" data-i="0">
+          <div class="pr-txt"><span class="t pr-n">01</span><h3 class="t pr-s">Design</h3></div>
+          <div class="pr-m">
+            <picture class="pr-still pr-own"><source media="(max-width:599px)" srcset="assets/process/stages/m-1.webp" width="900" height="1950"><img src="assets/process/stages/d-1.webp" width="1920" height="1080" alt="The villa site set out in the jungle" loading="lazy" decoding="async"></picture>
+          </div>
+        </li>
+        <li class="pr-row" data-i="1">
+          <div class="pr-txt"><span class="t pr-n">02</span><h3 class="t pr-s">Engineering</h3></div>
+          <div class="pr-m">
+            <picture class="pr-still pr-own"><source media="(max-width:599px)" srcset="assets/process/stages/m-2.webp" width="900" height="1950"><img src="assets/process/stages/d-2.webp" width="1920" height="1080" alt="The steel frame of the villa" loading="lazy" decoding="async"></picture>
+            <div class="pr-labels" aria-hidden="true"><span class="lbl" data-k="frame"><span class="lbl-t">Steel frame</span></span></div>
+          </div>
+        </li>
+        <li class="pr-row" data-i="2">
+          <div class="pr-txt"><span class="t pr-n">03</span><h3 class="t pr-s">Construction</h3></div>
+          <div class="pr-m">
+            <picture class="pr-still pr-own"><source media="(max-width:599px)" srcset="assets/process/stages/m-3.webp" width="900" height="1950"><img src="assets/process/stages/d-3.webp" width="1920" height="1080" alt="Walls and roof going up over the steel frame" loading="lazy" decoding="async"></picture>
+            <div class="pr-labels" aria-hidden="true"><span class="lbl" data-k="walls"><span class="lbl-t">Walls</span></span><span class="lbl" data-k="roof"><span class="lbl-t">Roof</span></span></div>
+          </div>
+        </li>
+        <li class="pr-row" data-i="3">
+          <div class="pr-txt"><span class="t pr-n">04</span><h3 class="t pr-s">Finishing</h3></div>
+          <div class="pr-m">
+            <picture class="pr-still pr-own"><source media="(max-width:599px)" srcset="assets/process/stages/m-4.webp" width="900" height="1950"><img src="assets/process/stages/d-4.webp" width="1920" height="1080" alt="The finished villa with glazing" loading="lazy" decoding="async"></picture>
+            <div class="pr-labels" aria-hidden="true"><span class="lbl" data-k="glazing"><span class="lbl-t">Glazing</span></span></div>
+          </div>
+        </li>
+      </ol>
     </div>
   </section>
 
@@ -363,7 +371,7 @@
     </nav>
   </div>
 </footer>
-<script src="assets/site.js?v=5" defer></script>
-<script src="assets/process.js?v=25" defer></script>
+<script src="assets/site.js?v=6" defer></script>
+<script src="assets/process.js?v=26" defer></script>
 </body>
 </html>

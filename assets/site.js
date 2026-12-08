@@ -22,13 +22,7 @@
 (function () {
   var h = document.querySelector('.hdr');
   if (!h || !document.querySelector('.hero')) return;
-  // над тёмной сценой блока Process шапка тоже прозрачная с белым текстом
-  var dark = [].slice.call(document.querySelectorAll('.wow'));
-  function upd() {
-    var over = scrollY < 4;
-    for (var i = 0; i < dark.length && !over; i++) { var r = dark[i].getBoundingClientRect(); over = r.top <= 0 && r.bottom >= 64; }
-    h.classList.toggle('is-over', over);
-  }
+  function upd() { h.classList.toggle('is-over', scrollY < 4); }
   addEventListener('scroll', upd, { passive: true }); upd();
 })();
 
