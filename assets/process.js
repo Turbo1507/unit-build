@@ -55,7 +55,7 @@ function boot() {
 }
 const pageLoaded = () => document.readyState === 'complete';
 // режим экономии трафика: заранее не качаем, только когда зритель подошёл к блоку
-const later = () => { if (!saveData) setTimeout(boot, 1200); };
+const later = () => { if (!saveData) setTimeout(boot, 300); };
 if (pageLoaded()) later(); else addEventListener('load', later, { once: true });
 new IntersectionObserver((es) => {
   near = es.some((e) => e.isIntersecting);
@@ -149,7 +149,9 @@ function nextNet() {
 }
 function net() {
   if (!src || video || noRange || !live) return;
-  while (netLive < (first ? 1 : 3)) {
+  // ключевые кадры мелкие и упираются в задержку сети, а не в скорость: их качаем в 4 потока
+  const keysLeft = gops.some((g, k) => k % KSTEP === 0 && !keyNet[k] && !gopNet[k]);
+  while (netLive < (first ? 1 : keysLeft ? 4 : 3)) {
     const job = nextNet();
     if (!job) return;
     const [i, isKey] = job, g = gops[i], e = epoch, ctl = new AbortController();
